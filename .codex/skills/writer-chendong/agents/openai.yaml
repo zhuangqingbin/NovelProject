@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writer Chen Dong"
+  short_description: "提取并调用辰东式玄幻叙事爽点钩子商业追读节奏完整技能包"
+  default_prompt: "Use $writer-chendong to outline, draft, or revise a xuanhuan chapter in the style of Chen Dong."
