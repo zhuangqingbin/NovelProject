@@ -11,35 +11,25 @@ description: >
 > `AGENTS.md` 只负责任务路由和文件位置，不重复本流程。
 > 本 skill 只管《掌诏》专属约束；通用写作方法论委托给根目录 shared skills。
 
-## 迁移冻结
+## 共享基准输入
 
-- 角色设定只从 `planning/characters/README.md`、`planning/characters/CAST_INDEX.md` 与对应角色卡读取。
-- 旧单文件 `planning/characters.md` 已废弃；若历史运行日志、旧 prompt 或旧工作稿提到它，直接忽略。
-- 连续性只从 `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md` 读取。
+- 先读取 `.codex/skills/_shared/context-baseline.md`
+- 再按其中定义的共享 `planning/` 基准输入与共享 `summaries/` 基准输入建立本章上下文
+
+## 本 skill 专属输入
+
+- 当前章节实际需要的角色卡正文（按 `.codex/skills/_shared/context-baseline.md` 的角色读取规则补读）
+- 上一章定稿末尾 `500-800` 字（如存在）
 
 ## 写之前必须先读
 
-1. **首先精读 `planning/outline.md` 中当前章节的完整章节卡**，逐条提取以下六项并记住：
-   - **本章功能**：这一章在全书结构里承担什么任务
-   - **主要事件**：必须落地的情节骨架，涉及的文书名、程序动作、场景地点
-   - **感情推进**：本章情感线要推到哪一步、用什么方式推（不是直白告白，而是什么具体动作或沉默）
-   - **权斗推进**：本章权力格局要发生什么变化、哪一层程序被打开或堵死
-   - **人物层次**：本章出场角色各自要立住哪一层、不能写崩的边界
-   - **章尾钩子**：本章结尾必须落在哪一个悬念或转折上
-   > 这六项是本章的"地基"。大纲和正文都必须在此基础上展开，不得遗漏、不得偏移、不得自行替换。
-2. 读取 `planning/master-case.md`，确认本章推进的是哪一条长线与哪一层旧案真相
-3. 读取 `planning/institutions.md`，确认本章会碰到的机构权限、文书流程与空间位置
-4. 读取 `planning/procedure-map.md`，确认本章涉及的句式锚点、分层规则和当前不可回退限制
-5. 读取 `planning/characters/README.md`，确认角色目录分层与加载规则
-6. 读取 `planning/characters/CAST_INDEX.md`，按当前章节、卷次、`role_tier`、`load_priority`、`first_appearance` 和 `volume_scope` 过滤应读角色
-7. 默认先加载 `planning/characters/main_roles/`；再按需补读：
-   - 当前章节已到或越过 `first_appearance` 的 `recurring_roles/`
-   - 当前章节涉及旧案、亲缘、身份链时相关 `anchor_roles/`
-   - 当前章节属于对应卷次时，补读 `volume_roles/volXX/` 下匹配当前卷的角色卡
-   - 未到 `first_appearance` 的角色卡默认不读，除非本章明确需要提前铺垫
-8. 如存在 `summaries/rolling-summary.md`，读取最近相关章节的详细摘要；如涉及旧案回钩、旧关系延续或前卷伏笔，再按章节号回查更早条目
-9. 如存在 `summaries/continuity-dashboard.md`，同步读取当前长线状态、角色知识边界与程序 / 权限边界
-10. 如果存在上一章文件，读取最后 500-800 字，保持气口、压迫感与钩子衔接
+1. **先完整读取 `.codex/skills/_shared/context-baseline.md`，并执行其中定义的全部共享读取规则。**
+2. **按 `.codex/skills/_shared/context-baseline.md` 中的角色读取规则，补读本章实际需要的角色卡正文。**
+3. **如果存在上一章文件，读取最后 `500-800` 字，保持气口、压迫感与钩子衔接。**
+
+同章复用规则：
+- 同一章节任务的连续轮次内，默认复用已经读入的共享基线与共享文件，不重复逐文件读取。
+- 只有命中 `.codex/skills/_shared/context-baseline.md` 中定义的重读条件时，才重新执行这份读前清单。
 
 ## 这本书的章节硬规则
 
@@ -86,16 +76,16 @@ description: >
 ### 第一步：准备与大纲
 
 1. 创建 `manuscript/chapters/chXXX/` 和 `manuscript/chapters/chXXX/outlines/` 和 `manuscript/chapters/chXXX/proses/` 目录
-2. **强制执行「写之前必须先读」清单（第 1-10 项全部完成），未读完不得开始脑暴或写大纲**
+2. **首次进入本章时强制执行「写之前必须先读」清单（全部完成）；同章连续改稿若共享基线未失效，则复用已读上下文，不必逐文件重读**
 3. **调用 `cw-brainstorming`** 进行章节脑暴和节拍捕捉，遵循其最小捕捉原则
 4. 输出大纲保存到 `manuscript/chapters/chXXX/outlines/outline_v1.md`
-5. 等待用户决策。用户如有修改意见，结合 **修改意见** 重复本步骤的 1.2→1.3→1.4（读清单→脑暴→输出大纲），基于上一版大纲生成新版本文件（`outline_v1.md` 保留不动，新版本保存为 `outline_v2.md`），重复此循环直到用户批准（`outline_v1.md` → ... → `outline_vN.md`）
+5. 等待用户决策。用户如有修改意见，结合 **修改意见** 重复本步骤的 1.2→1.3→1.4；若共享基线仍可复用，则直接沿用已读上下文继续脑暴和输出新大纲版本，只有命中重读条件时才重新执行读前清单。基于上一版大纲生成新版本文件（`outline_v1.md` 保留不动，新版本保存为 `outline_v2.md`），重复此循环直到用户批准（`outline_v1.md` → ... → `outline_vN.md`）
 6. **未经用户明确批准，绝不进入正文阶段**
 
 ### 第二步：生成正文初稿
 
 1. 确认用户已批准的大纲版本（`outline_vN.md`），后续正文基于该版本展开
-2. **再次确保「写之前必须先读」清单（第 1-10 项全部完成）读入，未读完不得开始写正文初稿**
+2. **进入正文阶段前确认共享基线仍可复用；只有命中 `.codex/skills/_shared/context-baseline.md` 的重读条件时，才重新执行「写之前必须先读」清单**
 3. **调用 `cw-prose-writing`** 做风格发现和写作工艺指导，同时遵守上面的”本书风格红线”和”明确禁止”以 `outline_vN.md` 大纲基础 写正文初稿
 4. 正文草稿保存到 `manuscript/chapters/chXXX/proses/version1-raw.md`
 
@@ -123,9 +113,11 @@ description: >
 4. **一次调用 `summary-updater`**，并明确把以下两个文件作为输入交给它：
    - 最新定稿章节正文：`manuscript/chapters/chXXX.md`
    - 与该定稿正文一一对应、且已获批准的评审稿：`manuscript/chapters/chXXX/proses/versionX-review.md`
-5. `summary-updater` 按它自己的流程统一处理后续运行层更新，包括：
+5. `summary-updater` 按它自己的流程统一处理后续连续性运行层更新，包括：
    - 更新 `summaries/rolling-summary.md`
    - 增量更新 `summaries/continuity-dashboard.md`
+   - 增量更新 `summaries/stable-facts-dashboard.md`
    - 追加或创建 `summaries/chapters_info.tsv`
-   - 生成或更新连续性快照
-6. `chapter-writer` 在这一步不直接改写 `planning/`。若本章定稿带来了新增事实、连续性状态变化或后续可能需要人工接入设定层的内容，先由 `summary-updater` 记录到 `summaries/`，后续再由人工决定是否写入稳定设定层。
+   - 生成或更新 `continuity-dashboard` 快照
+   - 生成或更新 `stable-facts-dashboard` 快照
+6. `chapter-writer` 在这一步不直接改写 `planning/`。若本章定稿带来了会长期约束后续写作、但尚未人工接入事实性稳定层的事实，只允许先由 `summary-updater` 记录到 `summaries/stable-facts-dashboard.md`，后续再由人工决定是否写入 `planning/`。

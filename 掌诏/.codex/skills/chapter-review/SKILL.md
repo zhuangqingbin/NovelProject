@@ -11,59 +11,38 @@ description: >
 > 本 skill 只服务《掌诏》。
 > 它负责把“一致性审查 + 文章评分 + 过稿判断”合成一份统一报告。
 
-## 迁移冻结
+## 共享基准输入
 
-- 角色设定只从 `planning/characters/README.md`、`planning/characters/CAST_INDEX.md` 与对应角色卡读取。
-- 旧单文件 `planning/characters.md` 已废弃；历史日志或旧评审记录若提到它，不作为当前依据。
-- 连续性只认 `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md` 与 `summaries/continuity-snapshots/`。
-- 旧 `summaries/longline-dashboard.md` 与 `summaries/longline-snapshots/` 已废弃；不得再作为评审基准。
+- `.codex/skills/_shared/context-baseline.md`
+- 先确认共享基线是否仍可复用；只有失效时，才重新读取并按其中定义的共享读取规则建立本章评审上下文
+
+## 本 skill 专属输入
+
+- 目标评审稿正文本体
+- 本章目录下最新 `outline_vN.md`（如存在，优先于总大纲做章节定位）
+- 上一章定稿末尾 `500-800` 字（如存在）
 
 ## 输入
 
-默认目标评审初稿应是 `manuscript/chapters/chXXX/proses/versionX-review.md`。
+1. 先确认 `.codex/skills/_shared/context-baseline.md` 定义的共享基线是否仍可复用；只有命中其中定义的重读条件时，才重新完整读取本文件并执行其中定义的全部共享读取规则。
+2. 再读取本 skill 专属输入，建立本章评审上下文。
+3. 默认目标评审稿应是 `manuscript/chapters/chXXX/proses/versionX-review.md`。
+4. 从目标文件路径提取 `chapter_id`、`draft_version` 与所属卷 / 章号；卷章优先从本章大纲推断，其次从 `planning/outline.md` 推断。
+5. 若目标评审稿末尾已有旧评审区块，先移除旧区块再 append 新报告；正文评分只针对正文本体。
+6. 可接受一个可选阈值；未指定时默认 `86`，若用户明确给出阈值，以用户阈值为准。
 
-先从目标文件路径中提取：
-- `chapter_id`：如 `ch028`
-- `draft_version`：如 `version2-review.md -> v2`
-- 所属卷与章号：优先从本章大纲推断，其次从 `planning/outline.md` 推断
-
-正文默认读取顺序：
-1. 目标评审稿正文本体
-2. 本章目录下最新一版大纲：`manuscript/chapters/chXXX/outlines/outline_vN.md`（如存在，优先于总大纲）
-3. `CLAUDE.md`
-4. `planning/canon.md`
-5. 上一章定稿末尾 `500-800` 字（如存在）
-
-如果目标评审稿末尾已经 append 过以下区块：
-- `## 章节评审报告`
-- `## 一致性审查报告`
-- `## 文章评分报告`
-
-处理规则是：
-- **正文评分只针对正文本体**
-- 旧版评审区块只作为辅助证据读取，不当作正文语言、节奏、结构的一部分
-- append 新版报告前，先移除末尾旧版评审区块，避免同一份草稿堆积多份报告
-
-如存在上一轮同章评审稿，补读其上一版评审结论，用于输出 `delta`：
-- 已修问题
-- 未修问题
-- 新增问题
-
-可接受一个可选阈值：
-- 未指定时默认 `86`
-- 若用户明确给出阈值，以用户阈值为准
+同章评审复用规则：
+- 同一章节任务的连续评审轮次内，默认复用已经读入的共享基线与共享文件，不重复逐文件读取。
+- 只有命中 `.codex/skills/_shared/context-baseline.md` 中定义的重读条件时，才重新执行这份输入清单。
 
 ## 分层读取策略
 
-不要每次机械吃满全部 planning 文档。按以下层级读取：
+评审按“共享基线层 + 本 skill 专属层 + 按需补读层”处理，不在本 skill 重复展开共享 `planning/` 与共享 `summaries/` 的读取明细。
 
 ### 1. 必读层
 
-- 目标评审稿正文本体
-- 本章最新本地大纲（如存在）
-- `CLAUDE.md`
-- `planning/canon.md`
-- 上一章定稿末尾 `500-800` 字（如存在）
+- `.codex/skills/_shared/context-baseline.md`，并执行其中定义的全部共享读取规则
+- 本 skill 专属输入中的目标评审稿、本章大纲、上一章定稿末尾
 
 ### 2. 章节定位层
 
@@ -84,31 +63,19 @@ description: >
 
 ### 3. 按需读取层
 
-根据正文本章内容决定是否补读：
-- 有机构流程、递卷、封驳、移书、签押：读 `planning/institutions.md`
-- 有公开层 / 底稿层分流、程序口、句式锚点、当前不可回退限制：读 `planning/procedure-map.md`
-- 有关键角色大段戏：先看 `planning/characters/CAST_INDEX.md`，再补读对应角色卡
-- 需要核对卷级目标、四条长线与旧案推进：读 `planning/master-case.md`
+根据正文本章内容决定是否继续补读：
+- 有关键角色大段戏：补读对应角色卡
 - 需要核对朝局空间、派系与世界底盘：读 `planning/world-bible.md`
-- 需要核对平台节奏与卷级功能：读 `planning/concept.md`
 
 ### 4. 辅助层
-
-- `summaries/rolling-summary.md`（逐章摘要，如存在；默认优先回看最近相关章节，跨卷时按需回查更早条目）
-- `summaries/continuity-dashboard.md`（如存在；其中长线区用于长线判断，知识状态区作为 `knowledge_leak` 的事实基准，程序 / 权限边界区作为 `phase_violation`、`procedure_error` 的事实基准）
 
 规则：
 - `[待补]` 项不能直接算 `canon_break`
 - 只有当正文把 `[待补]` 内容硬写死，且与已锁硬事实冲突时，才升级为风险
-- 角色卡默认补读顺序：
-  1. `main_roles/`
-  2. 当前章节已到或越过 `first_appearance` 的相关 `recurring_roles/`
-  3. 涉及旧案、亲缘、身份链时的相关 `anchor_roles/`
-  4. 当前章节属于对应卷次且相关时的 `volume_roles/volXX/`
-- 未到 `first_appearance` 的角色卡，默认不作为角色失真判定依据；除非正文明确是在做提前铺垫
 - `rolling-summary.md` 中的“章末状态”可用于衔接判断；若与上一章正文末尾冲突，以正文末尾为准
 - `continuity-dashboard.md` 默认视为已校对的连续性事实基准；评审重点是新章节是否与其矛盾，而不是每次从旧正文全量反推
-- `planning/` 是稳定设定层，`summaries/` 是正文运行层；若两者冲突，先判定为设定漂移风险，由人工决定是改正文还是手动更新 `planning/`
+- `stable-facts-dashboard.md` 只补充那些尚未人工接入 `planning/`、但已经对后续章节形成长期约束的事实；它不覆盖 `planning/`
+- `planning/` 是正文定稿前唯一事实性稳定层基准；新章节只要与其正面冲突，一律按最高优先级 `hard_blocker` 处理，不得进入定稿或写入 `summaries/`
 
 ## 职责边界
 
@@ -171,6 +138,7 @@ description: >
 
 2. **canon_break**
    - 与 `canon.md`、`outline.md`、`master-case.md` 已坐实内容正面冲突
+   - 只要与任一已锁 `planning/` 稳定设定条目正面冲突，即视为最高优先级 blocker；不得留待摘要阶段再处理
    - 把已锁阶段、既定程序选择、人物当前位置、长线推进写反
    - 关键术语乱换，尤其以下硬术语不得随意替换：
      - `尚制局`

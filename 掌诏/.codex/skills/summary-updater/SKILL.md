@@ -10,30 +10,36 @@ description: >
 > 本 skill 维护《掌诏》的共享连续性上下文，服务 `chapter-writer` 和 `chapter-review`。
 > 只处理定稿正文，不处理草稿。
 
-## 迁移冻结
+## 共享基准输入
 
-- 连续性运行层当前唯一有效命名是：
-  - `summaries/rolling-summary.md`
-  - `summaries/continuity-dashboard.md`
-  - `summaries/chapters_info.tsv`
-  - `summaries/continuity-snapshots/`
-- 角色静态设定只参考 `planning/characters/` 目录树；旧 `planning/characters.md` 已废弃。
-- 历史运行日志、旧 prompt、旧工作稿中若出现旧路径，只视为迁移前产物。
+- `.codex/skills/_shared/context-baseline.md`
+- 先确认共享基线是否仍可复用；只有失效时，才重新读取并按其中定义的共享读取规则建立本章归档上下文
+
+## 本 skill 专属输入
+
+- 最新定稿章节：`manuscript/chapters/chXXX.md`
+- 本次批准版评审稿：`manuscript/chapters/chXXX/proses/versionX-review.md`
+- `summaries/chapters_info.tsv`（如存在，增量更新时读取）
 
 ## 输入
 
-必读：
-- 最新定稿章节：`manuscript/chapters/chXXX.md`
-- 本次批准版评审稿：`manuscript/chapters/chXXX/proses/versionX-review.md`
-- 本 skill 只处理**新增定稿章节**的增量更新，不处理回退、替换、删章重建
+1. 先确认 `.codex/skills/_shared/context-baseline.md` 定义的共享基线是否仍可复用；只有命中其中定义的重读条件时，才重新完整读取本文件并执行其中定义的全部共享读取规则。
+2. 再读取本 skill 专属输入，建立本章归档上下文。
+3. 只处理**新增定稿章节**的增量更新，不处理回退、替换、删章重建。
+4. `summaries/chapters_info.tsv` 按存在情况读入；缺失时按流程创建或首写。
+5. 本 skill 不定义 review JSON schema；字段生产定义以 `chapter-review` 为准，这里只声明读取和落表关系。
 
-如存在则读取：
-- `summaries/rolling-summary.md`
-- `summaries/continuity-dashboard.md`
-- `summaries/chapters_info.tsv`
-- `planning/outline.md`（只用于判定卷边界和下一预期节点）
-- `planning/canon.md`、`planning/institutions.md`、`planning/procedure-map.md`（仅作为稳定设定层校对基准，不写回）
-- 本 skill 不定义 review JSON schema；字段生产定义以 `chapter-review` 为准，这里只声明读取和落表关系。
+同章归档复用规则：
+- 同一章节的连续归档 / 重跑内，默认复用已经读入的共享基线与共享文件，不重复逐文件读取。
+- 只有命中 `.codex/skills/_shared/context-baseline.md` 中定义的重读条件时，才重新执行这份输入清单。
+- 但 `summaries/chapters_info.tsv` 仍按当前文件状态读取，用于安全增量落表或首写。
+
+说明：
+- `summaries/continuity-snapshots/` 与 `summaries/stable-facts-snapshots/` 是本 skill 的输出目标，不属于输入。
+
+门禁：
+- 只处理已批准、且 `hard_blockers = 0` 的定稿评审稿
+- 若评审稿仍存在与 `planning/` 正面冲突的 blocker，立即停止更新，不得写入任何 `summaries/` 文件
 
 ## 输出一：`summaries/rolling-summary.md`
 
@@ -87,7 +93,7 @@ description: >
 - [ch003 埋][预计卷二中收] ...
 - [本章收] ...
 
-**正文增量事实**：
+**正文增量事实（已成立）**：
 - [...]
 
 **评审标注**：
@@ -105,6 +111,7 @@ description: >
 - 每个新增定稿章节都保留一个快照：`summaries/continuity-snapshots/snapshot-after-chXXX.md`
 - `snapshot-after-chXXX.md` 表示“追加到 chXXX 后”的整份连续性面板状态
 - 快照用于留档与后续人工核对；本 skill 不负责基于快照执行回退或重建
+- 这里只维护“当前状态”，不承接尚未人工接入 `planning/` 的长期稳定事实；那部分写入 `stable-facts-dashboard.md`
 - 文档开头固定写说明，再进入三大区块正文
 
 文档说明：
@@ -176,7 +183,51 @@ description: >
 - 相关章节：ch00X, ch00Y
 ```
 
-## 输出三：`summaries/chapters_info.tsv`
+## 输出三：`summaries/stable-facts-dashboard.md`
+
+用途：
+- 维护已定稿正文沉淀出的“长期稳定事实暂存层”
+- 给后续写作和评审补充读取那些尚未人工写回 `planning/`、但已经对后续章节形成长期约束的事实
+
+规则：
+- 只收同时满足以下四条件的条目：
+  1. 已在定稿正文中明确坐实
+  2. 已通过 `chapter-review` 的 `planning/` 冲突检验
+  3. 会长期影响后续章节写法、关系、程序或真相边界
+  4. 尚未人工写入 `planning/`
+- 一条事实只保留一个当前条目；新章节补充证据时，更新原条目的“来源章节”和“补充说明”
+- 每个新增定稿章节都保留一个快照：`summaries/stable-facts-snapshots/snapshot-after-chXXX.md`
+- `snapshot-after-chXXX.md` 表示“追加到 chXXX 后”的整份长期稳定事实暂存面板
+- 只维护“当前仍待人工接入 planning 的条目”；人工接入后，当前文件移除对应条目，历史由快照保留
+- 不收章节流水、单章情绪、短时状态；这些内容继续留在 `rolling-summary.md` 或 `continuity-dashboard.md`
+
+文档说明：
+
+```md
+> 本文件记录已定稿正文中已经成立、会长期约束后续写作、但尚未人工接入 planning 的稳定事实暂存项。
+> 当前版本基于 ch001-chXXX。
+```
+
+固定区块：
+- 人物 / 身份稳定事实
+- 程序 / 权限稳定事实
+- 旧案 / 真相稳定事实
+
+模板：
+
+```md
+### 人物 / 身份稳定事实
+
+#### 事实标签
+- 截至：chXXX
+- 来源章节：ch00X, ch00Y
+- 事实内容：...
+- 对后续约束：...
+- 当前状态：待人工接入 planning
+- 备注：...
+```
+
+## 输出四：`summaries/chapters_info.tsv`
 
 用途：
 - 维护全书章节的轻量索引，一章一行
@@ -230,6 +281,7 @@ ch012	引纸不署	4876	谢知微借引纸试出门下不肯落笔的缺口	第�
 - 不处理 `rollback`
 - 不处理 `rebuild_from_chXXX`
 - 不负责基于快照执行覆盖式恢复
+- 不负责把 `stable-facts-dashboard.md` 条目自动并入 `planning/`
 - 若同章已存在旧记录、或中途删章后需重同步，应先人工整理 `summaries/`，再继续使用本 skill
 
 ## 统一守则
@@ -237,10 +289,13 @@ ch012	引纸不署	4876	谢知微借引纸试出门下不肯落笔的缺口	第�
 - 不写主观评价
 - 不把猜测写成事实
 - 每次更新都要明确区分公开层、底稿层、存疑层
-- `planning/` 是人工维护的稳定设定层；`summaries/` 是自动维护的运行层
+- `planning/` 是人工维护的事实性稳定层；`summaries/` 是自动维护的连续性运行层
 - `summary-updater` 不自动写回 `planning/canon.md`
-- `rolling-summary.md` 中的“正文增量事实”用于记录已定稿正文带来的新增事实、设定补充或需人工接入 `planning/` 的候选项
-- `continuity-dashboard.md` 中的知识状态区与程序 / 权限边界区是写作与评审的事实基准，除非与稳定设定层直接冲突，否则不反向推翻
+- `rolling-summary.md` 中的“正文增量事实（已成立）”只服务本章快速回看，不承担长期稳定事实暂存池职责
+- `continuity-dashboard.md` 只写当前状态，不承接长期稳定事实暂存
+- `stable-facts-dashboard.md` 只收已定稿、已过 `planning/` 冲突检验、会长期约束后续写作、但尚未人工接入 `planning/` 的事实
+- `continuity-dashboard.md` 中的知识状态区与程序 / 权限边界区是写作与评审的事实基准，除非与事实性稳定层直接冲突，否则不反向推翻
+- `stable-facts-dashboard.md` 可作为写作与评审的补充读取基准，但绝不覆盖 `planning/`
 - `chapters_info.tsv` 是轻量索引，不承载详细剧情、完整风险说明或连续性细节
 - 长线没有新推进时，不硬写“推进”，只维护仍然成立的当前状态
 - 所有术语服从 `planning/canon.md`、`planning/institutions.md`、`planning/procedure-map.md`

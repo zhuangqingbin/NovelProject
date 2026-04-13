@@ -16,7 +16,7 @@
 
 ## 二、信息边界
 
-- 已坐实硬事实以 `planning/core/canon.md` 为准。
+- 跨章节、跨卷成立的基础硬事实以 `planning/core/canon.md` 为准；正文推进中的动态连续性以 `summaries/` 连续性运行层文件为准。
 - 角色细档看 `planning/characters/CAST_INDEX.md` 与 `planning/characters/` 各角色卡。
 - 总母案拆解看 `planning/story/master-case.md`。
 - 分卷与逐章安排看 `planning/story/outline.md`。

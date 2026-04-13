@@ -17,13 +17,12 @@
 
 ## 二、信息边界
 
-- 已写成正文定稿的硬事实以 `planning/canon.md` 为准。
+- 跨章节成立的基础硬事实以 `planning/canon.md` 为准；正文推进中的动态连续性以 `summaries/` 连续性运行层文件为准。
 - 角色入口先看 `planning/characters/README.md` 与 `planning/characters/CAST_INDEX.md`，再按需读取对应角色卡。
-- 旧单文件 `planning/characters.md` 已废弃；历史日志、旧 prompt、旧运行记录里若出现该路径，一律不作现行依据。
 - 旧案主线与四条长线看 `planning/master-case.md`。
 - 分卷与逐章安排看 `planning/outline.md`。
 - 文书层级、句式锚点、当前限制看 `planning/procedure-map.md`。
-- 连续性运行层只认 `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md` 与 `summaries/continuity-snapshots/`；旧 `longline-*` 命名全部废弃。
+- 连续性运行层只认 `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md`、`summaries/stable-facts-dashboard.md`、`summaries/continuity-snapshots/` 与 `summaries/stable-facts-snapshots/`。
 - `planning/` 未明确的内容标记 `[待补]`，不要硬补。
 
 ## 三、叙事规则

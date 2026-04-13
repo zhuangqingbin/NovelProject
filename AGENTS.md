@@ -30,24 +30,60 @@ NovelProject/
     ├── AGENTS.md
     ├── CLAUDE.md
     ├── planning/
+    │   ├── README.md
+    │   ├── core/
+    │   ├── story/
+    │   ├── systems/
+    │   └── characters/
     ├── manuscript/
+    │   └── chapters/
     ├── summaries/
     ├── context/
-    └── revisions/
+    └── scripts/
 ```
 
 - 共享 skill 放在根目录技能目录中。
 - 小说私有 skill 放在各自目录下；同名时，本地优先。
 - 输出文件优先放在当前小说目录内，不写到根目录。
+- 新建小说时，优先从 `NovelTemplate/` 复制初始化，不手工从零搭目录。
 
-## 4. 最小协作规则
+## 4. `planning/` 目录协议
+
+- 新建小说与后续结构整理统一按本协议执行；存量项目在未迁移前仍以各自本地 `AGENTS.md` 为准。
+- 各小说的 `planning/` 骨架统一参照《九州罪证簿》：
+  - `planning/README.md`
+  - `planning/core/`
+  - `planning/story/`
+  - `planning/systems/`
+  - `planning/characters/`
+- `planning/characters/` 的固定骨架如下：
+  - `README.md`
+  - `CAST_INDEX.md`
+  - `main_roles/`
+  - `recurring_roles/`
+  - `anchor_roles/`
+  - `volume_roles/`
+  - `templates/`
+- `core/`、`story/`、`systems/` 内的文件命名与分工尽量保持稳定，例如：
+  - `core/concept.md`
+  - `core/canon.md`
+  - `story/master-case.md`
+  - `story/outline.md`
+  - `systems/world-bible.md`
+  - `systems/institutions.md`
+  - `systems/power-system.md`
+- 统一的是目录骨架与职责分区，不统一每个目录下的文件数量。
+- 某部小说可以在上述骨架内增减具体 `.md` 文件，也可以补充少量专项文件，但应放在语义正确的分区内，不要把稳定设定重新摊平成 `planning/` 根目录。
+- `volume_roles/` 下的 `volXX/` 目录数量按作品实际卷数增减，不要求各书一致。
+
+## 5. 最小协作规则
 
 - 开始任何任务前，先确认当前所在的是哪部小说目录。
 - 如果当前小说有自己的 `AGENTS.md`，先读它，再执行任务。
 - 不把某一部小说的专属规则抬升为全局规则。
 - 不擅自跨小说复用设定、人物、术语、节奏或文风。
 
-## 5. 根路径 Shared Skills（速查）
+## 6. 根路径 Shared Skills（速查）
 
 当前根路径共享 skill 实际位于：
 
@@ -117,7 +153,7 @@ NovelProject/
 - `file-reference`：解析文件引用和用户提供的材料。
 - `mind-map-generator`：把人物关系或情节结构转成思维导图。
 
-## 6. 说明
+## 7. 说明
 
 - 如果某部小说没有自己的 `AGENTS.md`，再回退到本文件和用户当次要求。
 - 本文件应保持精简，避免绑定任何具体小说内容。

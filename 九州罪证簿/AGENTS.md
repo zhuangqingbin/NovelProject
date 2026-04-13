@@ -21,12 +21,14 @@
 │   ├── chapter-writer/                # 章节生成流程
 │   ├── chapter-review/                # 章节统一评审与过稿判断
 │   ├── summary-updater/               # 摘要与长线更新流程
-│   └── anti-slop/                     # 正文去 AI 腔清洗
-├── planning/                          # 人工维护的稳定设定层
+│   ├── anti-slop/                     # 正文去 AI 腔清洗
+│   └── _shared/                       # 多个核心 skill 共用的运行契约与输入基线
+│       └── context-baseline.md        # chapter-writer / chapter-review / summary-updater 共享基准输入
+├── planning/                          # 人工维护的事实性稳定层
 │   ├── README.md                      # planning 导航与文件分工
 │   ├── core/
 │   │   ├── concept.md                 # 题材定位、核心钩子、卖点、平台节奏要求
-│   │   └── canon.md                   # 已锁硬事实与人工确认接入的正文事实
+│   │   └── canon.md                   # 跨卷稳定正典与人工确认接入的长期硬事实
 │   ├── systems/
 │   │   ├── world-bible.md             # 九州地理、州域资源、势力四层（皇朝/宗门/旧神/地方帮派）、妖案流程
 │   │   ├── institutions.md            # 三司（执刀/刑狱/罪证）、焚卷台、州册、总册预审、总簿、总册库
@@ -58,10 +60,13 @@
 │   │   │   ├── version1-review.md
 │   │   │   └── ...
 │   └── chXXX.md                       # 本章正文定稿
-├── summaries/                         # 自动维护的运行层摘要、索引与连续性面板
+├── summaries/                         # 自动维护的连续性运行层
 │   ├── rolling-summary.md             # 全书逐章摘要
 │   ├── continuity-dashboard.md        # 长线、知识状态、修行边界合并面板
-│   └── chapters_info.tsv              # 章节轻量索引表（字数 / 一句话简介 / 定稿评分等）
+│   ├── stable-facts-dashboard.md      # 尚未人工接入 planning 的长期稳定事实暂存面板
+│   ├── chapters_info.tsv              # 章节轻量索引表（字数 / 一句话简介 / 定稿评分等）
+│   ├── continuity-snapshots/          # continuity-dashboard 快照
+│   └── stable-facts-snapshots/        # stable-facts-dashboard 快照
 ├── context/                           # 原始材料与临时上下文
 
 ```
@@ -90,6 +95,7 @@ manuscript/chapters/
 summaries/
 ├── rolling-summary.md                 # 全书滚动摘要
 ├── continuity-dashboard.md            # 连续性面板
+├── stable-facts-dashboard.md          # 长期稳定事实暂存面板
 └── chapters_info.tsv                  # 章节轻量索引表
 ```
 
@@ -112,10 +118,18 @@ summaries/
   1. 四条贯穿线的当前状态
   2. 核心角色的知识状态
   3. 宁无咎及关键角色的修行 / 能力边界
+- 这里只写“当前状态”，不承接尚未人工接入 `planning/` 的长期稳定事实；那部分单列到 `stable-facts-dashboard.md`
 - 首次可先按当前已锁设定建立，后续由 `summary-updater` 增量维护；或者由 `summary-updater` 创建，后续只增量修改受影响条目。
 - `summary-updater` 当前只负责新定稿章节的增量追加，并保留连续性快照；不负责回退、删章和重建。
 
-### 4.3 `chapters_info.tsv`
+### 4.3 `stable-facts-dashboard.md`
+
+- 用于记录“已定稿正文中已经成立、会长期约束后续写作、但尚未人工接入 `planning/`”的稳定事实暂存项。
+- 只收通过 `chapter-review`、且与 `planning/` 无冲突的长期事实；不收章节流水、瞬时状态、短期情绪。
+- 不按章节流水追加，而是按事实条目维护“当前仍待人工接入”的面板；人工接入 `planning/` 后，应从当前面板移除对应条目。
+- 由 `summary-updater` 增量维护，并保留快照 `summaries/stable-facts-snapshots/snapshot-after-chXXX.md`。
+
+### 4.4 `chapters_info.tsv`
 
 - 一章一行，作为全书章节轻量索引，不替代 `rolling-summary.md`。
 - 用于快速查看章节编号、标题、正文字数、一句话简介、定稿版本与定稿评分。
@@ -135,12 +149,15 @@ summaries/
 
 ## 六、长期约束
 
-- `planning/` 是人工维护的稳定设定层。
-- `planning/core/canon.md` 只收已锁基础事实、当前阶段锚点与人工确认接入的正文事实，不由自动流程直接改写。
+- `planning/` 是人工维护的事实性稳定层。
+- `.codex/skills/_shared/context-baseline.md` 定义 `chapter-writer`、`chapter-review`、`summary-updater` 的共享基准输入；三者都应先读此文件，再补各自专属输入。
+- `planning/core/canon.md` 只收已锁基础事实、跨章节成立的长期判断与人工确认接入的稳定事实，不写章节流水、当前状态与连续性运行层进度，不由自动流程直接改写。
 - `rolling-summary.md` 在开写前允许为空；开写后按章节顺序维护。
 - `continuity-dashboard.md` 只写当前状态，不写章节流水账。
-- `summaries/` 承担正文连续性的自动增量记录：章节摘要、章节索引、长线状态、知识状态、修行边界、正文增量事实候选等。
-- `rolling-summary.md` 与 `continuity-dashboard.md` 若说法不一致，以最新定稿章节回校；若与 `planning/` 冲突，视为需人工裁决的设定漂移。
+- `stable-facts-dashboard.md` 只记录已定稿、已过冲突检验、会长期约束后续写作、但尚未人工接入 `planning/` 的稳定事实暂存项；它不是章节流水，也不是当前状态面板。
+- `summaries/` 是自动维护的连续性运行层，承担正文连续性的增量记录：章节摘要、章节索引、长线状态、知识状态、修行边界，以及长期稳定事实暂存项。
+- 新章节若与 `planning/` 已锁稳定设定正面冲突，一律视为最高优先级 blocker，必须在评审阶段解决，不得进入定稿与 `summaries/`。
+- `rolling-summary.md`、`continuity-dashboard.md`、`stable-facts-dashboard.md` 若与 `planning/` 冲突，以 `planning/` 为准，并视为需人工清理的连续性运行层异常记录。
 
 ## 七、冲突处理
 
