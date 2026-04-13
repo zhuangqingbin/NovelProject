@@ -13,25 +13,31 @@ description: >
 
 ## 写之前必须先读
 
-1. 读取 `planning/outline.md` 找到当前章节的计划
-2. 读取 `planning/master-case.md` 确认本章属于总母案的哪一层推进
-3. 读取 `planning/institutions.md` 确认本章会碰到的制度规则
-4. 读取 `planning/power-system.md` 确认本章修行与能力边界
-5. 读取 `planning/characters.md` 中本章出场角色档案
-6. 读取 `summaries/rolling-summary.md` 中最近相关章节的详细摘要；如涉及跨卷旧伏笔、旧案回钩或旧关系延续，再按章节号回查更早条目
-7. 如已存在 `summaries/continuity-dashboard.md`，同步读取当前长线状态、角色知识边界与修行状态
-8. 如果存在上一章文件，读取最后 500-800 字，保持语气和钩子衔接
+1. 读取 `planning/story/outline.md` 找到当前章节的计划
+2. 读取 `planning/story/master-case.md` 确认本章属于总母案的哪一层推进
+3. 读取 `planning/systems/institutions.md` 确认本章会碰到的制度规则
+4. 读取 `planning/systems/power-system.md` 确认本章修行与能力边界
+5. 读取 `planning/characters/README.md`，确认当前角色目录结构与加载规则
+6. 读取 `planning/characters/CAST_INDEX.md`，按 `load_priority`、`role_tier`、`first_appearance`、`volume_scope` 筛出本章候选角色
+7. 读取对应角色卡：默认先读 `main_roles/`；再补读当前卷且 `first_appearance <= 当前章节` 的卷内角色；如涉及旧案、亲缘、身份链，再补读相关 `anchor_roles/`；必要时再补读 `recurring_roles/`
+8. 读取 `summaries/rolling-summary.md` 中最近相关章节的详细摘要；如涉及跨卷旧伏笔、旧案回钩或旧关系延续，再按章节号回查更早条目
+9. 如已存在 `summaries/continuity-dashboard.md`，同步读取当前长线状态、角色知识边界与修行状态
+10. 如果存在上一章文件，读取最后 500-800 字，保持语气和钩子衔接
+
+补充规则：
+- 角色卡只按本章实际需要加载，不全量读取 `planning/characters/`
+- 未到 `first_appearance` 的角色卡默认不读，除非当前章大纲明确需要提前铺垫
 
 ## 这本书的章节硬规则
 
 - 默认视角：第三人称有限视角，优先跟随宁无咎
 - 章节字数：3000-5000 字
-- 字数统计口径：默认按 **Unicode 字符数** 统计章节正文；如需核字数，优先用 Python 读取文件后统计 `len(text)` 或等效方式，不要在 `LC_ALL=C` / `LC_CTYPE=C` 环境下直接用 `wc -m`，否则会按字节误算；正文统计默认不含 Markdown 标题行
 - 章节结构：3-5 个场景节拍
 - 每章至少推进三样东西：
   1. 一条证据线
   2. 一条卷宗状态线（待核/已定/附妖/可焚/留底/移总库等）
   3. 一条人物关系或立场线
+- 若本章有活跃配角承接修行场面，至少检查一次该角色是否推进了“成长 / 代价 / 认知变化”之一；若没有，也应避免连续多章只把同一配角写成静态展示
 - 每章结尾必须留下"下一步必须追"的钩子：
   - 新证物
   - 名字异常
@@ -40,10 +46,9 @@ description: >
   - 一个旧契回响
   - 一次程序门槛变化
 
-## 本书风格红线（补充 shared skills，不替代）
+## 本书风格红线
 
-以下规则是《九州罪证簿》专属补充。通用写作工艺由 `cw-prose-writing` 提供，
-通用去 AI 味由 `humanizer-zh` 提供。本节只管本书独有的要求：
+以下规则是《九州罪证簿》专属补充。
 
 - 写"案感"，不是写流水账说明文
 - 写"人被写死"的寒意，不能只是念设定
@@ -66,18 +71,20 @@ description: >
 ### 第一步：准备与大纲
 
 1. 创建 `manuscript/chapters/chXXX/` 和 `manuscript/chapters/chXXX/outlines/` 和 `manuscript/chapters/chXXX/proses/` 目录
-2. **强制执行「写之前必须先读」清单（第 1-8 项全部完成），未读完不得开始脑暴或写大纲** 
-3. **调用 `cw-brainstorming` `write-chendong` ** 进行章节脑暴和节拍捕捉，遵循其最小捕捉原则
-4. 输出大纲保存到 `manuscript/chapters/chXXX/outlines/outline_v1.md`
-5. 等待用户决策。用户如有修改意见，结合 **修改意见** 重复本步骤的 1.2→1.3→1.4（读清单→脑暴→输出大纲），基于上一版大纲生成新版本文件（`outline_v1.md` 保留不动，新版本保存为 `outline_v2.md`），重复此循环直到用户批准（`outline_v1.md` → ... → `outline_vN.md`）
-6. **未经用户明确批准，绝不进入正文阶段**
+2. **强制执行「写之前必须先读」清单（第 1-10 项全部完成），未读完不得开始脑暴或写大纲** 
+3. **调用 `cw-brainstorming` `writer-chendong`** 进行章节脑暴和节拍捕捉，遵循其最小捕捉原则
+4. 如本章有活跃配角承接修行场面，可在大纲中额外记一行 `配角修路信号`：`展示 / 成长 / 代价 / 裂缝 / 收束`（可空，不强制每章都写）
+5. 输出大纲保存到 `manuscript/chapters/chXXX/outlines/outline_v1.md`
+6. 等待用户决策。用户如有修改意见，结合 **修改意见** 重复本步骤中的“读清单 → 脑暴 → 记录必要的配角修路信号 → 输出大纲”，基于上一版大纲生成新版本文件（`outline_v1.md` 保留不动，新版本保存为 `outline_v2.md`），重复此循环直到用户批准（`outline_v1.md` → ... → `outline_vN.md`）
+7. **未经用户明确批准，绝不进入正文阶段**
 
 ### 第二步：生成正文初稿
 
 1. 确认用户已批准的大纲版本（`outline_vN.md`），后续正文基于该版本展开
-2. **再次确保「写之前必须先读」清单（第 1-8 项全部完成）读入，未读完不得开始写正文初稿**
-3. **调用 `cw-prose-writing` `write-chendong` ** 做风格发现和写作工艺指导，同时遵守上面的”本书风格红线”和”明确禁止”以 `outline_vN.md` 大纲基础 写正文初稿
-4. 正文草稿保存到 `manuscript/chapters/chXXX/proses/version1-raw.md`
+2. 再次确保 **「写之前必须先读」清单（第 1-10 项全部完成）** 和 **这本书的章节硬规则** 读入，**未读完不得开始写正文初稿**
+3. 若本章有活跃配角承接修行戏，先自检一句：该角色这章是只有“出手”，还是在所属修路上发生了可感知变化；变化可以是成长、代价、裂缝或收束，不强求破境
+4. **调用 `cw-prose-writing` `writer-chendong`** 做风格发现和写作工艺指导，同时遵守上面的“本书风格红线”和“明确禁止”，以 `outline_vN.md` 大纲为基础写正文初稿
+5. 正文草稿保存到 `manuscript/chapters/chXXX/proses/version1-raw.md`
 
 ### 第三步：AI 清洗
 
@@ -100,6 +107,12 @@ description: >
 1. 等待用户决策。用户如有修改意见，结合 **修改意见** 和 **评审结果意见（如有）**，从第二步开始重新走完整管道（第二步→第三步→第四步），版本号递增：上一轮为 `version1` 则本轮生成 `version2-raw.md` → `version2-anti.md` → `version2-review.md`，以此类推。旧版本文件保留不动，**每个 version 都有 raw、anti、review 三个文件**。重复此循环直到用户批准定稿
 2. **必须等用户明确说“定稿”**，才执行以下操作
 3. 将最终批准定稿的 `versionX-review.md` 对应的 `versionX-anti.md` 复制得到 **定稿章节正文** `manuscript/chapters/chXXX.md`
-4. 触发 `summary-updater` 更新 `summaries/rolling-summary.md`
-5. 触发 `summary-updater` 增量更新 `summaries/continuity-dashboard.md`
-6. 如本章出现新增事实、正文坐实的新边界或需后续人工接入设定层的内容，由 `summary-updater` 记录进 `summaries/`
+4. **一次调用 `summary-updater`**，并明确把以下两个文件作为输入交给它：
+   - 最新定稿章节正文：`manuscript/chapters/chXXX.md`
+   - 与该定稿正文一一对应、且已获批准的评审稿：`manuscript/chapters/chXXX/proses/versionX-review.md`
+5. `summary-updater` 按它自己的流程统一处理后续运行层更新，包括：
+   - 更新 `summaries/rolling-summary.md`
+   - 增量更新 `summaries/continuity-dashboard.md`
+   - 追加或创建 `summaries/chapters_info.tsv`
+   - 生成或更新连续性快照
+6. `chapter-writer` 在这一步不直接改写 `planning/`。若本章定稿带来了新增事实、连续性状态变化或后续可能需要人工接入设定层的内容，先由 `summary-updater` 记录到 `summaries/`，后续再由人工决定是否写入稳定设定层。

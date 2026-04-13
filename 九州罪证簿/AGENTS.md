@@ -17,35 +17,51 @@
 九州罪证簿/
 ├── CLAUDE.md                          # 本书写作规则、风格与红线
 ├── AGENTS.md                          # 本书流程、路由与文件约定
-├── 九州罪证簿_题材整理稿.md              # 第一真源，回源核对用
 ├── .codex/skills/                     # Codex 本地 skill
 │   ├── chapter-writer/                # 章节生成流程
 │   ├── chapter-review/                # 章节统一评审与过稿判断
 │   ├── summary-updater/               # 摘要与长线更新流程
 │   └── anti-slop/                     # 正文去 AI 腔清洗
 ├── planning/                          # 人工维护的稳定设定层
-│   ├── concept.md                     # 题材定位、核心钩子、卖点、平台节奏要求
-│   ├── master-case.md                 # 总母案（清人名→清旧契→清归属）、四条贯穿线、卷间连贯逻辑
-│   ├── world-bible.md                 # 九州地理、州域资源、势力四层（皇朝/宗门/旧神/地方帮派）、妖案流程
-│   ├── institutions.md                # 三司（执刀/刑狱/罪证）、焚卷台、州册、总册预审、总簿、总册库
-│   ├── power-system.md                # 五条修路、六境小级别、破境图、克制关系、能力总表
-│   ├── characters.md                  # 角色档案（四层结构）、修路分配、声音指纹、知识状态、终局落位
-│   ├── outline.md                     # 七卷分卷结构、逐章大纲、每卷五层翻面与修炼推进
-│   └── canon.md                       # 已锁硬事实与人工确认接入的正文事实
-├── manuscript/chapters/chXXX/         # 单章工作目录
-│   ├── outlines/                      # 本章大纲版本
-│   │   ├── outline_v1.md
-│   │   └── ...
-│   │   ├── outline_vN.md
-│   ├── proses/                        # 原稿 / 清洗稿 / 带评审报告的轮次稿
-│   │   ├── version1-raw.md
-│   │   ├── version1-anti.md
-│   │   ├── version1-review.md
-│   │   └── ...
+│   ├── README.md                      # planning 导航与文件分工
+│   ├── core/
+│   │   ├── concept.md                 # 题材定位、核心钩子、卖点、平台节奏要求
+│   │   └── canon.md                   # 已锁硬事实与人工确认接入的正文事实
+│   ├── systems/
+│   │   ├── world-bible.md             # 九州地理、州域资源、势力四层（皇朝/宗门/旧神/地方帮派）、妖案流程
+│   │   ├── institutions.md            # 三司（执刀/刑狱/罪证）、焚卷台、州册、总册预审、总簿、总册库
+│   │   └── power-system.md            # 五条修路、六境小级别、破境图、克制关系、能力总表
+│   ├── story/
+│   │   ├── master-case.md             # 总母案（清人名→清旧契→清归属）、四条贯穿线、卷间连贯逻辑
+│   │   └── outline.md                 # 七卷分卷结构、逐章大纲、每卷五层翻面与修炼推进
+│   ├── characters/                    # 结构化角色卡、总索引与模板
+│   │   ├── README.md                  # 角色目录说明与加载规则
+│   │   ├── CAST_INDEX.md              # 全书唯一角色总索引
+│   │   ├── main_roles/                # 绝对核心长线角色
+│   │   ├── recurring_roles/           # 长线关键配角
+│   │   ├── anchor_roles/              # 旧案、亲缘、身份锚点角色
+│   │   ├── volume_roles/               # 四卷卷内角色池
+│   │   │   ├── vol01/
+│   │   │   ├── vol02/
+│   │   │   ├── vol03/
+│   │   │   └── vol04/
+│   │   └── templates/                 # 角色卡模板
+├── manuscript/chapters/               # 章节目录与定稿正文
+│   ├── chXXX/                         # 单章工作目录
+│   │   ├── outlines/                  # 本章大纲版本
+│   │   │   ├── outline_v1.md
+│   │   │   └── ...
+│   │   │   ├── outline_vN.md
+│   │   ├── proses/                    # 原稿 / 清洗稿 / 带评审报告的轮次稿
+│   │   │   ├── version1-raw.md
+│   │   │   ├── version1-anti.md
+│   │   │   ├── version1-review.md
+│   │   │   └── ...
 │   └── chXXX.md                       # 本章正文定稿
-├── summaries/                         # 自动维护的运行层摘要与连续性面板
+├── summaries/                         # 自动维护的运行层摘要、索引与连续性面板
 │   ├── rolling-summary.md             # 全书逐章摘要
-│   └── continuity-dashboard.md        # 长线、知识状态、修行边界合并面板
+│   ├── continuity-dashboard.md        # 长线、知识状态、修行边界合并面板
+│   └── chapters_info.tsv              # 章节轻量索引表（字数 / 一句话简介 / 定稿评分等）
 ├── context/                           # 原始材料与临时上下文
 
 ```
@@ -58,24 +74,27 @@
 - `AGENTS.md` 不重复列默认读取清单与执行步骤，只约定产物位置：
 
 ```text
-manuscript/chapters/chXXX/
-├── outlines/
-│   │── outline_v1.md                  # 大纲
-│   │── ...
-│   └── outline_vN.md                  # 大纲
-├── proses/
-│   ├── version1-raw.md                # 正文原稿
-│   ├── version1-anti.md               # 清洗稿
-│   ├── version1-review.md             # 本轮正文 + 章节评审报告
-│   └── ...
+manuscript/chapters/
+├── chXXX/
+│   ├── outlines/
+│   │   ├── outline_v1.md              # 大纲
+│   │   ├── ...
+│   │   └── outline_vN.md              # 大纲
+│   ├── proses/
+│   │   ├── version1-raw.md            # 正文原稿
+│   │   ├── version1-anti.md           # 清洗稿
+│   │   ├── version1-review.md         # 本轮正文 + 章节评审报告
+│   │   └── ...
 └── chXXX.md                           # 当前正文版本
 
 summaries/
 ├── rolling-summary.md                 # 全书滚动摘要
-└── continuity-dashboard.md            # 连续性面板
+├── continuity-dashboard.md            # 连续性面板
+└── chapters_info.tsv                  # 章节轻量索引表
 ```
 
 - `versionN-review.md` 的含义是“第 N 轮带评审报告的工作稿”，不是“已经最终定稿”。
+- 定稿正文路径固定为 `manuscript/chapters/chXXX.md`，不放在 `manuscript/chapters/chXXX/` 目录内。
 
 ## 四、摘要与长线文件
 
@@ -94,7 +113,15 @@ summaries/
   2. 核心角色的知识状态
   3. 宁无咎及关键角色的修行 / 能力边界
 - 首次可先按当前已锁设定建立，后续由 `summary-updater` 增量维护；或者由 `summary-updater` 创建，后续只增量修改受影响条目。
-- 快照、回退与中途删章重建规则，以 `summary-updater` 为准。
+- `summary-updater` 当前只负责新定稿章节的增量追加，并保留连续性快照；不负责回退、删章和重建。
+
+### 4.3 `chapters_info.tsv`
+
+- 一章一行，作为全书章节轻量索引，不替代 `rolling-summary.md`。
+- 用于快速查看章节编号、标题、正文字数、一句话简介、定稿版本与定稿评分。
+- 由 `summary-updater` 在新定稿章节写入 `summaries/` 时同步增量维护。
+- 评分信息以批准版 `versionX-review.md` 中的稳定 JSON 为准；不重新计算，不从人读版结论反推。
+- 正文字数只统计批准版 `versionX-review.md` 的正文主文，不含 Markdown 标题行，不含评审报告、分隔线、附录、说明文字。
 
 ## 五、任务路由
 
@@ -109,10 +136,10 @@ summaries/
 ## 六、长期约束
 
 - `planning/` 是人工维护的稳定设定层。
-- `planning/canon.md` 只收已锁基础事实、当前阶段锚点与人工确认接入的正文事实，不由自动流程直接改写。
+- `planning/core/canon.md` 只收已锁基础事实、当前阶段锚点与人工确认接入的正文事实，不由自动流程直接改写。
 - `rolling-summary.md` 在开写前允许为空；开写后按章节顺序维护。
 - `continuity-dashboard.md` 只写当前状态，不写章节流水账。
-- `summaries/` 承担正文连续性的自动增量记录：章节摘要、长线状态、知识状态、修行边界、正文增量事实候选等。
+- `summaries/` 承担正文连续性的自动增量记录：章节摘要、章节索引、长线状态、知识状态、修行边界、正文增量事实候选等。
 - `rolling-summary.md` 与 `continuity-dashboard.md` 若说法不一致，以最新定稿章节回校；若与 `planning/` 冲突，视为需人工裁决的设定漂移。
 
 ## 七、冲突处理

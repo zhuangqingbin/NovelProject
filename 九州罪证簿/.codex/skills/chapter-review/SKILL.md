@@ -18,13 +18,13 @@ description: >
 先从目标文件路径中提取：
 - `chapter_id`：如 `ch005`
 - `draft_version`：如 `version2-review.md -> v2`
-- 所属卷与章号：优先从本章大纲推断，其次从 `planning/outline.md` 推断
+- 所属卷与章号：优先从本章大纲推断，其次从 `planning/story/outline.md` 推断
 
 正文默认读取顺序：
 1. 目标评审稿正文本体
 2. 本章目录下最新一版大纲：`manuscript/chapters/chXXX/outlines/outline_vN.md`（如存在，优先于总大纲）
 3. `CLAUDE.md`
-4. `planning/canon.md`
+4. `planning/core/canon.md`
 5. 上一章定稿末尾 `500-800` 字（如存在）
 
 如果目标评审稿末尾已经 append 过以下区块：
@@ -55,7 +55,7 @@ description: >
 - 目标评审稿正文本体
 - 本章最新本地大纲（如存在）
 - `CLAUDE.md`
-- `planning/canon.md`
+- `planning/core/canon.md`
 - 上一章定稿末尾 `500-800` 字（如存在）
 
 ### 2. 章节定位层
@@ -70,19 +70,19 @@ description: >
 
 章级定位来源优先级：
 1. 本章目录下最新 `outline_vN.md`
-2. `planning/outline.md`
-3. `planning/master-case.md`
-4. `planning/concept.md`
+2. `planning/story/outline.md`
+3. `planning/story/master-case.md`
+4. `planning/core/concept.md`
 
 ### 3. 按需读取层
 
 根据正文本章内容决定是否补读：
-- 有制度场景：读 `planning/institutions.md`
-- 有修行、斗法、破境：读 `planning/power-system.md`
-- 有关键角色大段戏：只读 `planning/characters.md` 中对应角色段落
-- 需要核对卷级目标与长线：读 `planning/master-case.md`
-- 需要核对平台节奏与读者体感：读 `planning/concept.md`
-- 需要核对州域、势力、资源结构：读 `planning/world-bible.md`
+- 有制度场景：读 `planning/systems/institutions.md`
+- 有修行、斗法、破境：读 `planning/systems/power-system.md`
+- 有关键角色大段戏：先读 `planning/characters/CAST_INDEX.md`，再补读对应角色卡
+- 需要核对卷级目标与长线：读 `planning/story/master-case.md`
+- 需要核对平台节奏与读者体感：读 `planning/core/concept.md`
+- 需要核对州域、势力、资源结构：读 `planning/systems/world-bible.md`
 
 ### 4. 辅助层
 
@@ -92,7 +92,9 @@ description: >
 规则：
 - `[待补]` 项不能直接算 `canon_break`
 - 只有当正文把 `[待补]` 内容硬写死，且与已锁硬事实冲突时，才升级为风险
-- 对 `characters.md` 只补读本章实际活跃角色，避免上下文被无关人物冲散
+- 角色读取顺序固定为：先看 `planning/characters/CAST_INDEX.md`，再按本章实际活跃角色补读对应角色卡
+- 默认优先 `main_roles/`；当前卷角色优先补读对应 `volume_roles/volXX/`；涉及旧案、亲缘、身份链时再补 `anchor_roles/`；跨卷持续角色再补 `recurring_roles/`
+- 未到 `first_appearance` 的角色卡默认不作为角色失真判定依据，除非正文明确在做提前铺垫
 - `rolling-summary.md` 中的“章末状态”可用于衔接判断；若与上一章正文末尾冲突，以正文末尾为准
 - `continuity-dashboard.md` 默认视为已校对的连续性事实基准；评审重点是新章节是否与其矛盾，而不是每次从旧正文全量反推
 - `planning/` 是稳定设定层，`summaries/` 是正文运行层；若两者冲突，先判定为设定漂移风险，由人工决定是改正文还是手动更新 `planning/`
@@ -155,7 +157,7 @@ description: >
    - 把“定案 = 改地”的制度后果写虚，或把制度压迫写成空话
 
 2. **canon_break**
-   - 与 `canon.md`、`outline.md`、`master-case.md` 已坐实内容正面冲突
+   - 与 `planning/core/canon.md`、`planning/story/outline.md`、`planning/story/master-case.md` 已坐实内容正面冲突
    - 把已定死的卷级推进、势力归属、人物定位写反
    - 本书术语乱换，尤其以下硬术语不得随意替换：
      - `归真炁`
@@ -222,12 +224,13 @@ description: >
 1. **制度链与正典一致性** `18`
    - 三司、州册、总册预审、总册库、待核、落簿、焚卷等是否写准
    - 是否真正写出“卷宗决定生死与归属”的制度压迫
-   - 是否和 `canon.md` / `institutions.md` / `master-case.md` 对得上
+   - 是否和 `planning/core/canon.md` / `planning/systems/institutions.md` / `planning/story/master-case.md` 对得上
 
 2. **修行体系与能力边界** `13`
    - 是否守住“发现错判 → 校正现实 → 归真返流 → 残卷炼化 → 境界提升”
    - 五条修路的主场、绝活、短板、克制关系是否写准
    - 是否把升级和案件推进绑死，而不是飘成一般玄幻爽点
+   - 若本章明显调用活跃配角的修路戏份，是否出现了可感知的成长、代价、裂缝或认知变化；若只有战力展示而无状态推进，应在本维度扣分
    - 若本章含破境，是否为后续 `breakthrough_logic_violation` 提供充足正面证据
 
 3. **知识状态与信息揭示控制** `13`
@@ -258,6 +261,7 @@ description: >
 8. **节奏与成长感知** `6`
    - 是否符合“主线可以深，单章体感必须快”
    - 是否提供可感知成长、小释放、或明确压制后的反弹准备
+   - 若本章核心释放主要由配角承担，是否同时推进了该角色的修路状态，而不只是功能性高光
    - 是否避免长时间只压不放、只说不动
 
 9. **语言质感与类型贴合** `8`
@@ -303,6 +307,9 @@ description: >
 - `hard_blockers`：直接阻断定稿的问题
 - `major_risks`：不一定阻断，但已经明显拉低成章质量的问题
 - `minor_risks`：可后修的毛边，不单独决定是否过稿
+
+常见 `major_risks` 例：
+- `supporting_path_static`：本章明显调用了某活跃配角的修路与主场，但只作静态展示，没有成长、代价、裂缝或收束信号，导致修行体系只对主角成立
 
 ### 校准约束
 
@@ -360,6 +367,7 @@ description: >
 
 ### 评分与过稿判定
 
+- 正文字数：`4268`（仅统计正文本体，不参与评分）
 - 文章分：`88/100`
 - 定稿判定：`pass`
 - 使用阈值：`86`
@@ -374,13 +382,14 @@ description: >
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "skill": "chapter-review",
   "metadata": {
     "chapter_id": "ch005",
     "volume": "第一卷·河妖卷",
     "volume_index": 1,
     "draft_version": "v2",
+    "body_word_count": 4268,
     "outline_function": "宁无咎第一次在案场使用校痕能力，拆出假案破口",
     "scene_types_detected": ["案场", "暗场"],
     "chapter_function": "案场推进章",
@@ -453,10 +462,50 @@ description: >
 }
 ```
 
+### Stable JSON Schema
+
+以下字段由 `chapter-review` 负责生产；下游如 `summary-updater`、脚本或统计工具只读取，不在下游重复定义 schema。
+
+公共字段：
+
+| 字段 | 类型 | 必填 | 含义 | 生产要求 | 下游用途 |
+| --- | --- | --- | --- | --- | --- |
+| `schema_version` | integer | 是 | 当前 review JSON 结构版本号 | 字段结构变化时递增 | 让下游判断是否能按当前字段表解析 |
+| `skill` | string | 是 | 固定为 `chapter-review` | 不得改成别名 | 供下游校验来源 |
+| `metadata.chapter_id` | string | 是 | 章节编号，如 `ch005` | 优先从目标评审稿路径提取 | 供摘要、索引、快照校验更新对象 |
+| `metadata.volume` | string | 是 | 卷名，如 `第一卷·河妖卷` | 优先从本章大纲或总大纲锚定 | 供索引表写入 `volume`、供卷级统计 |
+| `metadata.volume_index` | integer | 是 | 卷序号，如 `1` | 与 `metadata.volume` 保持一致 | 供脚本或下游排序校验 |
+| `metadata.draft_version` | string | 是 | 本轮评审稿版本，如 `v2` | 尽量从文件名稳定提取 | 供定稿时写入 `final_version` |
+| `metadata.body_word_count` | integer | 是 | 正文主文的 Unicode 字符数 | 不含 Markdown 标题行，不含评审报告、分隔线、附录、说明文字 | 供人读版显示 `正文字数`，供索引表写入 `word_count` |
+| `metadata.outline_function` | string | 是 | 本章大纲预定功能 | 与本章最新大纲或总大纲一致 | 供下游理解章节职责、辅助摘要 |
+| `metadata.scene_types_detected` | string[] | 是 | 本章识别出的主要场景类型 | 用稳定中文标签数组输出 | 供摘要、分类、检索参考 |
+| `metadata.chapter_function` | string | 是 | 本章功能标签，如“案场推进章” | 用一句可复用短标签概括 | 供下游摘要措辞与聚类 |
+| `metadata.volume_boundary` | boolean | 是 | 是否卷边界章节 | 卷首 / 卷尾等关键章如实标记 | 供下游判断卷级节点 |
+| `threshold` | integer | 是 | 本次评审采用的通过阈值 | 与人读版保持一致 | 供索引表写入 `threshold` |
+| `article_score` | integer | 是 | 本次总分 | 与人读版保持一致 | 供索引表写入 `article_score` |
+| `decision` | string | 是 | 定稿判定，通常为 `pass` / `revise` | 与人读版保持一致 | 供索引表写入 `decision` |
+| `previous_review_delta.fixed` | array | 是 | 相比上一轮已修问题 | 无上一版时输出空数组 | 供人工追修回看 |
+| `previous_review_delta.unresolved` | array | 是 | 相比上一轮未修问题 | 无上一版时输出空数组 | 供人工追修回看 |
+| `previous_review_delta.new` | array | 是 | 本轮新增问题 | 无上一版时输出空数组 | 供人工追修回看 |
+| `hard_blockers` | array | 是 | 阻断定稿的问题列表 | 无则输出空数组 | 下游通常取数组长度写入索引表 |
+| `major_risks` | array | 是 | 主要风险列表 | 无则输出空数组 | 下游通常取数组长度写入索引表 |
+| `minor_risks` | array | 是 | 次要风险列表 | 无则输出空数组 | 下游通常取数组长度写入索引表 |
+| `dimension_scores` | object | 是 | 各维度评分明细 | 键名稳定、结构稳定 | 供人工复盘和后续脚本分析 |
+| `top_actions` | string[] | 是 | 最关键的修改动作 | 最多 `3` 条 | 供人工追修回看 |
+
+本书特有字段：
+
+| 字段 | 类型 | 必填 | 含义 | 生产要求 | 下游用途 |
+| --- | --- | --- | --- | --- | --- |
+| `metadata.breakthrough_chapter` | boolean | 否 | 是否破境相关章节 | 破境章或明确摸境章节如实标记 | 供修行线摘要和能力快照辅助判断 |
+
 要求：
 - `schema_version` 升级后，本版 JSON 键名保持英文稳定，不再随意改名
 - `metadata` 必填
 - `draft_version` 尽量从文件名自动提取
+- `metadata.body_word_count` 必填，口径固定为“正文本体的 Unicode 字符数”，不含 Markdown 标题行，不含评审报告、分隔线、附录、说明文字
+- 人读版必须同步显示 `正文字数：XXXX`，且与 `metadata.body_word_count` 使用同一口径
+- 字数只作信息提示，不参与评分、不参与定稿判定、不单独构成扣分项
 - `top_actions` 最多 `3` 条，只保留最影响过稿结果的动作
 - `hard_blockers`、`major_risks`、`minor_risks` 中的证据尽量落到具体句子、段落、行为，不写空泛判断
 - `previous_review_delta` 若无上一版，也要稳定输出空数组

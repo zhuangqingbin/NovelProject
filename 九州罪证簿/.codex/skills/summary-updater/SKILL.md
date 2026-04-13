@@ -1,9 +1,8 @@
 ---
 name: summary-updater
 description: >
-  Use when a finalized chapter of 《九州罪证簿》 needs continuity files updated,
-  when a chapter is revised or rolled back, or when the user asks to sync
-  progress, rolling summaries, longlines, knowledge state, or continuity facts.
+  Use when a newly finalized chapter of 《九州罪证簿》 needs rolling summary
+  and continuity files incrementally updated after approval.
 ---
 
 # Continuity Updater
@@ -14,19 +13,17 @@ description: >
 ## 输入
 
 必读：
-- 最新定稿章节：`manuscript/chapters/chXXX/chXXX.md`
+- 最新定稿章节：`manuscript/chapters/chXXX.md`
+- 本次批准版评审稿：`manuscript/chapters/chXXX/proses/versionX-review.md`
+- 本 skill 只处理**新增定稿章节**的增量更新，不处理回退、替换、删章重建
 
 如存在则读取：
 - `summaries/rolling-summary.md`
 - `summaries/continuity-dashboard.md`
-- `planning/outline.md`（只用于判定卷边界和下一预期节点）
-- `planning/canon.md`、`planning/institutions.md`、`planning/power-system.md`（仅作为稳定设定层校对基准，不写回）
-
-若用户是在回退、删章重写、或同章改稿后重同步，先识别操作类型：
-- `append`：新增定稿章节
-- `replace`：同一 `chXXX` 改稿后替换旧记录
-- `rollback`：移除一个已同步章节
-- `rebuild_from_chXXX`：中途删章或重写某章后，从该章起重建后续连续性
+- `summaries/chapters_info.tsv`
+- `planning/story/outline.md`（只用于判定卷边界和下一预期节点）
+- `planning/core/canon.md`、`planning/systems/institutions.md`、`planning/systems/power-system.md`（仅作为稳定设定层校对基准，不写回）
+- 本 skill 不定义 review JSON schema；字段生产定义以 `chapter-review` 为准，这里只声明读取和落表关系。
 
 ## 输出一：`summaries/rolling-summary.md`
 
@@ -36,9 +33,8 @@ description: >
 
 规则：
 - 一章一个完整区块，不把多个章节混写在同一区块
-- `append`：在末尾追加新章区块
-- `replace`：先删除旧 `chXXX` 区块，再重写该章区块
-- `rollback`：删除对应 `chXXX` 区块
+- 新章区块追加到末尾
+- 默认按章节顺序维护，不负责插回中途章节
 - 默认保留全书逐章历史；是否额外压缩旧卷，不属于当前默认结构
 - 字段无变化时写 `无`，不要留空
 
@@ -98,9 +94,9 @@ description: >
 
 规则：
 - 只增量修改受本章影响的条目；无变化的区块保持原状
-- 每个定稿章节都保留一个快照：`summaries/continuity-snapshots/snapshot-after-chXXX.md`
-- `snapshot-after-chXXX.md` 表示“定稿到 chXXX 后”的整份连续性面板状态
-- 快照是回退时的直接覆盖基线
+- 每个新增定稿章节都保留一个快照：`summaries/continuity-snapshots/snapshot-after-chXXX.md`
+- `snapshot-after-chXXX.md` 表示“追加到 chXXX 后”的整份连续性面板状态
+- 快照用于留档与后续人工核对；本 skill 不负责基于快照执行回退或重建
 - 文档开头固定写说明，再进入三大区块正文
 
 文档说明：
@@ -171,40 +167,69 @@ description: >
 - 相关章节：ch00X, ch00Y
 ```
 
-## 回退与删章重写
+## 输出三：`summaries/chapters_info.tsv`
 
-### 1. 最新章回退
-
-沿用项目当前策略：
-
-1. `rolling-summary.md`：删除对应 `chXXX` 章节块
-2. `continuity-dashboard.md`：用 `summaries/continuity-snapshots/snapshot-after-ch{XXX-1}.md` 直接覆盖
-
-### 2. 同章重写
-
-若 `chXXX` 已同步，但后续没有更晚章节：
-- 先按“最新章回退”移除旧 `chXXX`
-- 再按 `replace` 重新生成新 `chXXX`
-
-### 3. 中途删章或重写旧章
-
-若删除或重写的不是最新章，而是中间章节：
-
-1. 将 `continuity-dashboard.md` 恢复到 `summaries/continuity-snapshots/snapshot-after-ch{XXX-1}.md`
-2. `rolling-summary.md` 从 `chXXX` 起全部删除旧区块，而不是只删单章
-3. 从重写后的 `chXXX` 开始，按章节顺序重新运行本 skill，直到最新定稿章
+用途：
+- 维护全书章节的轻量索引，一章一行
+- 给写作、评审和回顾时快速查看章节编号、标题、字数、一句话简介和定稿评分
 
 规则：
-- 中途删章时，不能只删单章摘要而保留后续聚合状态
-- 只要后续章节曾引用被删章带来的知识、境界、长线推进，就必须从该章起顺序重建
+- 文件不存在时创建，并先写表头
+- 新定稿章节默认追加到末尾；不负责插回中途章节
+- 评分字段只认批准版 `versionX-review.md` 末尾稳定 JSON，不重新计算，不从人读版结论反推
+- 若稳定 JSON 缺失或字段不全，评分相关列写 `NA`，但不得编造数值
+- `one_line_summary` 用 `15-35` 字概括本章核心动作，不写主观评价
+- `longline_focus` 写本章主推进的贯穿线；若有两条，用 `|` 连接
+- `ending_hook` 写章尾“下一步必须追”的钩子类型或最短说明
+
+TSV 列读取定义：
+
+| TSV 列 | 优先来源 | 生成方式 | 缺失时处理 |
+| --- | --- | --- | --- |
+| `chapter_id` | `metadata.chapter_id` | 直接读取 review JSON | 缺失时回退到文件路径提取 |
+| `title` | 定稿章节标题 / 本章大纲标题 | 从 `manuscript/chapters/chXXX.md` 的标题行或大纲标题提取 | 缺失时写 `无标题` |
+| `word_count` | `metadata.body_word_count` | 直接读取 review JSON | 缺失时按同口径统计正文主文 |
+| `one_line_summary` | 定稿正文 + 大纲 + review 定位信息 | 由 `summary-updater` 生成 `15-35` 字一句话简介 | 不得留空，必要时人工概括 |
+| `volume` | `metadata.volume` | 直接读取 review JSON | 缺失时回退到 `planning/story/outline.md` 推断 |
+| `final_version` | `metadata.draft_version` | 直接读取 review JSON | 缺失时回退到文件名提取 |
+| `article_score` | `article_score` | 直接读取 review JSON | 缺失时写 `NA` |
+| `decision` | `decision` | 直接读取 review JSON | 缺失时写 `NA` |
+| `threshold` | `threshold` | 直接读取 review JSON | 缺失时写 `NA` |
+| `hard_blockers` | `hard_blockers` | 读取数组长度 | 缺失时写 `NA` |
+| `major_risks` | `major_risks` | 读取数组长度 | 缺失时写 `NA` |
+| `minor_risks` | `minor_risks` | 读取数组长度 | 缺失时写 `NA` |
+| `longline_focus` | 定稿正文 + `rolling-summary.md` + 长线判断 | 由 `summary-updater` 归纳本章主推进贯穿线 | 不得编造，无法判断时写 `无` |
+| `ending_hook` | 章末正文 + 大纲钩子 | 由 `summary-updater` 提炼章尾“下一步必须追” | 无明确钩子时写最短事实说明 |
+| `finalized_at` | 当前定稿时间戳 | 用本次定稿落摘要时的本地时间写入，格式固定为 `YYYY-MM-DD HH:MM:SS` | 不回看旧时间、不编造 |
+
+表头：
+
+```tsv
+chapter_id	title	word_count	one_line_summary	volume	final_version	article_score	decision	threshold	hard_blockers	major_risks	minor_risks	longline_focus	ending_hook	finalized_at
+```
+
+示例行：
+
+```tsv
+ch005	河神借名	4268	宁无咎借校痕拆出河祭假案破口	第一卷·河妖卷	v2	88	pass	86	0	1	3	被抹掉的人名链|总册预审痕迹	名字异常	2026-04-12 10:23:43
+```
+
+## 非职责范围
+
+- 不处理 `replace`
+- 不处理 `rollback`
+- 不处理 `rebuild_from_chXXX`
+- 不负责基于快照执行覆盖式恢复
+- 若同章已存在旧记录、或中途删章后需重同步，应先人工整理 `summaries/`，再继续使用本 skill
 
 ## 统一守则
 
 - 不写主观评价
 - 不把猜测写成事实
 - `planning/` 是人工维护的稳定设定层；`summaries/` 是自动维护的运行层
-- `summary-updater` 不自动写回 `planning/canon.md`
+- `summary-updater` 不自动写回 `planning/core/canon.md`
 - `rolling-summary.md` 中的“正文增量事实”用于记录已定稿正文带来的新增事实、设定补充或需人工接入 `planning/` 的候选项
 - `continuity-dashboard.md` 中的知识状态区与修行 / 能力区是写作与评审的事实基准，除非与稳定设定层直接冲突，否则不反向推翻
+- `chapters_info.tsv` 是轻量索引，不承载详细剧情、完整风险说明或连续性细节
 - 长线没有新推进时，不硬写“推进”，只维护仍然成立的当前状态
-- 所有术语服从 `planning/canon.md`、`planning/institutions.md`、`planning/power-system.md`
+- 所有术语服从 `planning/core/canon.md`、`planning/systems/institutions.md`、`planning/systems/power-system.md`

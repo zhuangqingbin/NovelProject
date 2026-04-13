@@ -11,6 +11,17 @@
 - `.codex/skills/chapter-review/`：章节统一评审与过稿判断的唯一流程来源。
 - `.codex/skills/summary-updater/`：滚动摘要与连续性面板的唯一更新流程来源。
 
+## 一点五、迁移收口规则
+
+- 当前有效角色结构只有 `planning/characters/` 目录树；旧单文件 `planning/characters.md` 已废弃，不再作为任何任务输入。
+- 当前有效运行层摘要结构只有：
+  - `summaries/rolling-summary.md`
+  - `summaries/continuity-dashboard.md`
+  - `summaries/chapters_info.tsv`
+  - `summaries/continuity-snapshots/`
+- `scripts/.runs/`、`.omc/state/` 等运行日志里若仍出现旧路径、旧命名或旧目录结构，只视为历史产物，不视为现行规则。
+- 后续新增文档、prompt、skill、脚本说明一律只允许使用新结构命名；若新旧说法并存，以本节和最新 skill 为准。
+
 ## 二、项目文件结构
 
 ```text
@@ -20,15 +31,25 @@
 ├── .codex/skills/                     # Codex 本地 skill
 │   ├── chapter-writer/                # 章节生成流程
 │   ├── chapter-review/                # 统一评审与过稿判断流程
-│   ├── summary-updater/               # 摘要与长线更新流程
-│   └── anti-slop/                     # 正文去 AI 腔清洗
+│   └── summary-updater/               # 摘要与连续性更新流程
 ├── planning/                          # 人工维护的稳定设定层
 │   ├── concept.md                     # 题材定位、核心钩子、卖点、卷级结构
 │   ├── world-bible.md                 # 王朝状态、派系、空间气质、世界底盘
 │   ├── institutions.md                # 尚制局、中书、门下、王府、御前、宗正等制度与权限
 │   ├── procedure-map.md               # 文书层级、句式锚点、当前不可回退限制
 │   ├── master-case.md                 # 废储旧案、四条长线、阶段推进
-│   ├── characters.md                  # 角色档案、声音指纹、当前阶段、不可写崩点
+│   ├── characters/                    # 角色卡目录、总索引与模板
+│   │   ├── README.md                  # 角色目录说明与加载规则
+│   │   ├── CAST_INDEX.md              # 全书唯一角色总索引
+│   │   ├── main_roles/                # 绝对核心长线角色
+│   │   ├── recurring_roles/           # 长线关键配角
+│   │   ├── anchor_roles/              # 旧案、亲缘、身份锚点角色
+│   │   ├── volume_roles/               # 四卷卷内角色池
+│   │   │   ├── vol01/
+│   │   │   ├── vol02/
+│   │   │   ├── vol03/
+│   │   │   └── vol04/
+│   │   └── templates/                 # 角色卡模板
 │   ├── outline.md                     # 四卷结构与逐章章节卡
 │   └── canon.md                       # 当前正典与人工确认接入的正文事实
 ├── manuscript/chapters/               # 章节目录
@@ -43,9 +64,10 @@
 │       │   ├── version1-anti.md
 │       │   ├── version1-review.md
 │       │   └── ...
-├── summaries/                         # 自动维护的运行层摘要与连续性面板
+├── summaries/                         # 自动维护的运行层摘要、索引与连续性面板
 │   ├── rolling-summary.md             # 全书逐章摘要
-│   └── continuity-dashboard.md        # 长线、知识状态、程序边界合并面板
+│   ├── continuity-dashboard.md        # 长线、知识状态、程序边界合并面板
+│   └── chapters_info.tsv              # 章节轻量索引表（字数 / 一句话简介 / 定稿评分等）
 ├── context/                           # 原始材料与临时上下文
 
 ```
@@ -73,7 +95,8 @@ manuscript/chapters/
 
 summaries/
 ├── rolling-summary.md                 # 全书滚动摘要
-└── continuity-dashboard.md            # 连续性面板
+├── continuity-dashboard.md            # 连续性面板
+└── chapters_info.tsv                  # 章节轻量索引表
 ```
 
 - `versionN-review.md` 的含义是“第 N 轮带评审报告的工作稿”，不是“已经最终定稿”。
@@ -95,7 +118,15 @@ summaries/
   2. 核心角色的知识状态
   3. 谢知微及关键角色的程序 / 权限边界
 - 首次可先按当前已锁设定建立，后续由 `summary-updater` 增量维护；或者由 `summary-updater` 创建，后续只增量修改受影响条目。
-- 快照、回退与中途删章重建规则，以 `summary-updater` 为准。
+- `summary-updater` 当前只负责新定稿章节的增量追加，并保留连续性快照；不负责回退、删章和重建。
+
+### 4.3 `chapters_info.tsv`
+
+- 一章一行，作为全书章节轻量索引，不替代 `rolling-summary.md`。
+- 用于快速查看章节编号、标题、正文字数、一句话简介、定稿版本与定稿评分。
+- 由 `summary-updater` 在新定稿章节写入 `summaries/` 时同步增量维护。
+- 评分信息以批准版 `versionX-review.md` 中的稳定 JSON 为准；不重新计算，不从人读版结论反推。
+- 正文字数只统计批准版 `versionX-review.md` 的正文主文，不含 Markdown 标题行，不含评审报告、分隔线、附录、说明文字。
 
 ## 五、任务路由
 
@@ -110,10 +141,11 @@ summaries/
 ## 六、长期约束
 
 - `planning/` 是人工维护的稳定设定层。
+- `planning/characters.md` 已退出本书当前结构，任何历史引用都不构成回退理由。
 - `planning/canon.md` 只收已锁基础事实、当前阶段锚点与人工确认接入的正文事实，不由自动流程直接改写。
 - `rolling-summary.md` 在开写前允许为空；开写后按章节顺序维护。
 - `continuity-dashboard.md` 只写当前状态，不写章节流水账。
-- `summaries/` 承担正文连续性的自动增量记录：章节摘要、长线状态、知识状态、程序边界、正文增量事实候选等。
+- `summaries/` 承担正文连续性的自动增量记录：章节摘要、章节索引、长线状态、知识状态、程序边界、正文增量事实候选等。
 - `rolling-summary.md` 与 `continuity-dashboard.md` 若说法不一致，以最新定稿章节回校；若与 `planning/` 冲突，视为需人工裁决的设定漂移。
 
 ## 七、冲突处理

@@ -18,10 +18,12 @@
 ## 二、信息边界
 
 - 已写成正文定稿的硬事实以 `planning/canon.md` 为准。
-- 角色细档看 `planning/characters.md`。
+- 角色入口先看 `planning/characters/README.md` 与 `planning/characters/CAST_INDEX.md`，再按需读取对应角色卡。
+- 旧单文件 `planning/characters.md` 已废弃；历史日志、旧 prompt、旧运行记录里若出现该路径，一律不作现行依据。
 - 旧案主线与四条长线看 `planning/master-case.md`。
 - 分卷与逐章安排看 `planning/outline.md`。
 - 文书层级、句式锚点、当前限制看 `planning/procedure-map.md`。
+- 连续性运行层只认 `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md` 与 `summaries/continuity-snapshots/`；旧 `longline-*` 命名全部废弃。
 - `planning/` 未明确的内容标记 `[待补]`，不要硬补。
 
 ## 三、叙事规则
@@ -107,7 +109,7 @@
 - 主要人物不写成纯黑纯白。
 - 重要人物至少同时成立四层：表面位置、真实驱动、真正怕什么、不可写崩点。
 - 感情线必须和名分、程序、利用、退手、去留绑死。
-- 详细人物设定、声音指纹、当前阶段，以 `planning/characters.md` 为准。
+- 详细人物设定、声音指纹与长期守线，以 `planning/characters/CAST_INDEX.md` 和对应角色卡为准；章节推进后的当前状态，以 `summaries/continuity-dashboard.md` 为辅。
 
 ### 5.1 谢知微
 

@@ -19,28 +19,48 @@
 - **AGENTS.md** 管"文件放哪、流程走哪、产物叫什么"——路由、结构、命名。
 - 两者冲突时，写法和内容判断以 `CLAUDE.md` 为准，流程以 `AGENTS.md` 为准。
 
+### 当前有效结构与废弃旧名
+
+- 角色设定当前只使用 `planning/characters/` 目录树；旧单文件 `planning/characters.md` 已废弃。
+- 连续性运行层当前只使用：
+  - `summaries/rolling-summary.md`
+  - `summaries/continuity-dashboard.md`
+  - `summaries/continuity-snapshots/`
+- 旧命名 `summaries/longline-dashboard.md` 与 `summaries/longline-snapshots/` 已废弃。
+- `scripts/.runs/`、`.omc/state/` 等历史运行产物若出现旧路径，只代表当时执行环境，不代表当前项目结构。
+
 ---
 
-## 二、`planning/` — 设定层
+## 二、`planning/` — 稳定设定层
 
-存放本书所有世界观、人物、制度、大纲、正典等**源头设定文件**。写章节前必须先读取相关设定；设定变更在此统一维护，不散落到其他目录。
+存放本书所有世界观、人物、制度、大纲、正典等**人工维护的源头设定文件**。写章节前必须先读取相关设定；设定变更在此统一维护，不散落到其他目录。
 
 | 文件 | 作用 | 说明 |
 |------|------|------|
 | `concept.md` | **题材定位与核心卖点**。包括题材类型、核心钩子、核心体感、平台节奏要求、卷级结构概览。 | 新书立项时第一个写的文件。 |
-| `world-bible.md` | **世界观底盘**。王朝状态、派系格局、空间气质、时代背景。 | 不含具体人物档案（人物在 `characters.md`）。 |
+| `world-bible.md` | **世界观底盘**。王朝状态、派系格局、空间气质、时代背景。 | 不含具体人物档案（人物在 `planning/characters/`）。 |
 | `institutions.md` | **制度与机构设定**。各部门（如尚制局、中书、门下、王府、御前、宗正）的职权范围、层级关系、审批流程。 | 权谋类小说必备；其他题材可省略或替换为对应领域设定。 |
 | `procedure-map.md` | **程序地图**。文书层级、句式锚点、当前不可回退的限制。 | 记录"当前写到哪一步后，哪些规则不能再往回改"。 |
 | `master-case.md` | **主线案件与长线设定**。废储旧案的完整结构、四条贯穿长线及其阶段推进。 | 悬疑/权谋类必备；纯言情可改为"感情线推进图"。 |
-| `characters.md` | **角色档案**。每个重要角色的声音指纹、当前阶段、四层设定（表面位置、真实驱动、真正怕什么、不可写崩点）。 | 所有小说必备。 |
+| `characters/` | **结构化角色池**。入口文件为 `README.md` 与 `CAST_INDEX.md`；角色按 `main_roles / recurring_roles / anchor_roles / volume_roles` 分层收纳。 | 所有小说必备。 |
 | `outline.md` | **分卷与逐章大纲**。四卷结构与每章的章节卡（功能、事件、感情推进、权斗推进、章尾钩子）。 | 所有小说必备。是写章节前的主纲。 |
-| `canon.md` | **正典事实库**。已写成正文定稿的硬事实清单，按章节追加。任何与 canon 冲突的写法都算 bug。 | 随正文定稿同步维护。新书开写前可以先锁基础事实，后续逐章追加。 |
+| `canon.md` | **正典事实库**。已锁基础事实、阶段锚点与人工确认接入的正文事实清单。任何与 canon 冲突的写法都算 bug。 | 由人工维护。自动流程不会直接改写。 |
+
+### `planning/characters/` 的组成
+
+- `README.md`：角色目录说明、字段规则与加载顺序
+- `CAST_INDEX.md`：全书唯一角色总索引
+- `main_roles/`：绝对核心长线角色，默认优先加载
+- `recurring_roles/`：长线关键配角，按章节与线程补读
+- `anchor_roles/`：旧案、亲缘、身份锚点角色
+- `volume_roles/volXX/`：某一卷的卷内角色池
+- `templates/`：角色卡模板
 
 ### 使用规则
 
 - `planning/` 未明确的内容标记 `[待补]`，不硬补。
 - 修改设定必须在 `planning/` 源文件中改，不能只在章节正文里改。
-- `canon.md` 是最终裁判——正文定稿后的事实一旦写入 canon，不可在后续章节中矛盾。
+- `canon.md` 是稳定设定层的一部分。正文增量事实若要升级为正式正典，应人工接入，而不是由自动流程直接写入。
 
 ---
 
@@ -88,15 +108,15 @@ brainstorm → outline → raw → anti → review → [不合格则回 outline 
 
 ---
 
-## 四、`summaries/` — 前情摘要与长线追踪
+## 四、`summaries/` — 运行层摘要与连续性追踪
 
-写新章节时，不必每次回翻全文，而是读取此目录下的摘要文件快速获取前情上下文。
+写新章节时，不必每次回翻全文，而是读取此目录下的运行层文件快速获取前情上下文。这里记录的是正文写作过程中自动增量维护的状态，不是稳定设定层。
 
 | 文件/目录 | 作用 | 说明 |
 |-----------|------|------|
-| `rolling-summary.md` | **按章节追加的滚动摘要**。每章记录：这一章发生了什么、推进了哪条线、留下了什么待追问题、新增了哪些正典事实。 | 开写前可为空，随定稿逐章追加。是后续章节获取前情的主要入口。 |
-| `longline-dashboard.md` | **长线状态面板**。不按章节流水记录，而是按贯穿长线聚合。每条线维护四项：当前状态、最近推进、已坐实、待追问题。 | 写新章节前读此文件可快速了解各长线走到了哪里。 |
-| `longline-snapshots/` | **长线快照存档**。每次更新 dashboard 时，旧版本存入此目录，命名为 `ch001-chXXX.md`（表示截至第 XXX 章的快照）。 | 用于回溯某个时间点的长线状态。 |
+| `rolling-summary.md` | **按章节追加的滚动摘要**。每章记录：这一章发生了什么、推进了哪条线、留下了什么待追问题、正文增量事实候选是什么。 | 开写前可为空，随定稿逐章追加。是后续章节获取前情的主要入口。 |
+| `continuity-dashboard.md` | **连续性状态面板**。不按章节流水记录，而是按“当前状态”聚合。统一维护长线、知识状态、程序 / 权限边界。 | 写新章节前读此文件可快速了解各长线、知识边界和程序边界走到了哪里。 |
+| `continuity-snapshots/` | **连续性快照存档**。每次更新 `continuity-dashboard.md` 时，旧版本存入此目录，命名为 `snapshot-after-chXXX.md`。 | 用于回退最新章或从中间删章后重建连续性。 |
 
 ### 滚动摘要的每章条目结构
 
@@ -112,8 +132,11 @@ brainstorm → outline → raw → anti → review → [不合格则回 outline 
 **关系推进**：（本章在人物关系层面推了什么）
 **真相层次变化**：（本章在旧案/真相层面推了什么）
 
+**知识状态变化**：（谁在本章知道了什么 / 明确仍不知道什么）
+**程序 / 名分边界变化**：（当前可动用层级、不可越过边界）
+**章末状态**：（场景、悬而未决、情绪基调）
 **活跃伏笔**：（本章埋下或激活的伏笔）
-**新增正典事实**：（本章定稿后应写入 canon.md 的事实）
+**正文增量事实**：（已定稿正文带来的新增事实、设定补充或需人工接入 planning 的候选项）
 ```
 
 ---
@@ -184,7 +207,7 @@ chapter	tokens	input	output	status	rounds	elapsed	reason	skills
 |-------------|------|---------|
 | `chapter-writer/` | **章节生成流程**。定义写章节时的读取清单、补读条件、生成顺序（brainstorm → outline → raw → anti → review）、定稿后联动更新。 | 用户说"写第 X 章 / 续写 / 重做大纲"时自动路由。 |
 | `chapter-review/` | **章节评审与过稿判断**。定义评审维度（一致性、红线、节奏、人物声音等）、评分标准、过稿阈值。 | 用户说"审 / review / 打分 / 过稿判断"时自动路由。 |
-| `summary-updater/` | **摘要与长线更新流程**。定义 `rolling-summary.md` 追加格式、`longline-dashboard.md` 更新逻辑、`canon.md` 追加规则。 | 用户说"更新摘要 / 同步进度 / 更新长线"时自动路由。 |
+| `summary-updater/` | **摘要与连续性更新流程**。定义 `rolling-summary.md` 追加格式、`continuity-dashboard.md` 更新逻辑、快照回退规则。 | 用户说"更新摘要 / 同步进度 / 更新长线"时自动路由。 |
 
 ---
 
@@ -207,9 +230,16 @@ chapter	tokens	input	output	status	rounds	elapsed	reason	skills
 ├── AGENTS.md                    # 必须：流程与文件约定
 ├── planning/
 │   ├── concept.md               # 必须：题材定位
-│   ├── characters.md            # 必须：角色档案
+│   ├── characters/             # 必须：角色卡目录与总索引
+│   │   ├── README.md
+│   │   ├── CAST_INDEX.md
+│   │   ├── main_roles/
+│   │   ├── recurring_roles/
+│   │   ├── anchor_roles/
+│   │   ├── volume_roles/volXX/
+│   │   └── templates/
 │   ├── outline.md               # 必须：分卷逐章大纲
-│   ├── canon.md                 # 必须：正典事实库（初始可只放基础事实）
+│   ├── canon.md                 # 必须：正典事实库（人工维护，初始可只放基础事实）
 │   ├── world-bible.md           # 推荐：世界观
 │   ├── institutions.md          # 视题材：制度/职场/行业设定
 │   ├── procedure-map.md         # 视题材：程序约束地图
@@ -217,8 +247,8 @@ chapter	tokens	input	output	status	rounds	elapsed	reason	skills
 ├── manuscript/chapters/         # 章节工作目录（开写后按 chXXX/ 逐章创建）
 ├── summaries/
 │   ├── rolling-summary.md       # 开写前为空
-│   ├── longline-dashboard.md    # 开写前可先建骨架
-│   └── longline-snapshots/      # 开写后自动积累
+│   ├── continuity-dashboard.md  # 开写前可先建骨架
+│   └── continuity-snapshots/    # 开写后自动积累
 ├── context/                     # 原始材料（随时扔）
 ├── scripts/                     # 可选：自动化脚本
 └── .codex/skills/               # 可选：本书私有 skill
@@ -227,7 +257,7 @@ chapter	tokens	input	output	status	rounds	elapsed	reason	skills
 ### 创建顺序建议
 
 1. 先写 `planning/concept.md`（定题材、定卖点）。
-2. 再写 `planning/characters.md` + `planning/world-bible.md`（定人、定世界）。
+2. 再写 `planning/characters/README.md` + `planning/characters/CAST_INDEX.md` + 关键角色卡，以及 `planning/world-bible.md`（定人、定世界）。
 3. 再写 `planning/outline.md`（定结构、定节奏）。
 4. 写 `CLAUDE.md`（从 concept + characters + outline 中提炼写作规则和红线）。
 5. 写 `AGENTS.md`（确认文件位置和任务路由）。
