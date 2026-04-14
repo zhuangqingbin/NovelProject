@@ -19,10 +19,10 @@ description: >
 ## Skill 加载顺序
 
 - 起步阶段只读取 `chapter-draft`、共享基线、必要角色卡与上一章尾段。
-- 未进入大纲阶段前，不预读 `cw-brainstorming`、`writer-chendong`。
+- 未进入大纲阶段前，不补读任何上游生成类 skill；正文 raw 阶段只沿用已批准大纲，不自行开启其他流程。
 - 未进入评审阶段前，不预读 `chapter-review/SKILL.md`。
 - 未进入定稿归档阶段前，不预读 `summary-updater/SKILL.md`。
-- 本 skill 自带章节脑暴步骤；只使用本书需要的 `cw-brainstorming` 与 `writer-chendong`，不要额外调用 generic superpower `brainstorming`。
+- 本 skill 只负责正文落笔与格式约束；大纲阶段已完成的节拍与设定在此阶段直接沿用，其他阶段由对应 skill 处理。
 
 ## 本 skill 专属输入
 
@@ -104,7 +104,8 @@ description: >
 3. 若本章有活跃配角承接修行戏，先自检一句：该角色这章是只有“出手”，还是在所属修路上发生了可感知变化；变化可以是成长、代价、裂缝或收束，不强求破境
 4. **调用 `cw-prose-writing` `writer-chendong`** 做风格发现和写作工艺指导，同时遵守上面的“本书风格红线”和“明确禁止”，以 `outline_vN.md` 大纲为基础一次写出正文发布稿
 5. 在写入 `version1-raw.md` 前，必须先在内存中完成全文预写与自检；自检通过前，不得落盘任何 `versionX-raw.md`
-6. `version1-raw.md` 一旦写出，就必须同时满足：位于本章目标字数区间、结构完整、核心推进成立
+6. `version1-raw.md` 一旦写出，就必须同时满足：位于本章目标字数区间、结构完整、核心推进成立、可直接进入 `anti`；若本章存在配角修路信号，还要确认该信号已在 `version1-raw.md` 中可感知
 7. 正文发布稿保存到 `manuscript/chapters/chXXX/proses/version1-raw.md`；它是本轮正文阶段唯一允许落盘的 raw canonical 文件，不是试错草稿
 8. 在当前版对应的 `versionX-review.md` 生成之前，不得因 raw 自校失败继续创建 `versionX+1-raw.md` 等额外 raw 文件；若预写后仍不成立，只能继续在内存中压缩、重排、删冗后再尝试一次写出当前版的 `versionX-raw.md`
 9. `version1-raw.md` 落盘后的自检只允许一次轻量检查；不得通过反复整文件 diff / 整文件回读来逼近目标字数、节奏或修路信号
+10. 只有上一轮已经完成 `review` 且用户明确要求继续修改时，下一轮才允许开启 `version2-raw.md`、`version3-raw.md` 等新的 version；这种 version 递增对应“新一轮正式改稿”，不是同轮 raw 试错
