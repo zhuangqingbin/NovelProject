@@ -15,7 +15,7 @@ description: Use when running a full chapter pipeline, resuming a chapter stage,
 - `preset`：运行预设，未显式指定时回退到 `default_preset`
 - `from_stage`：从哪个阶段开始执行
 - `stop_after`：在哪个阶段暂停
-- `auto_approve_stages`：需要自动确认的阶段名单
+- `auto_approve_stages`：本次调用中允许跳过确认的阶段名单
 - `auto_retry_on_revise`：评审为 `revise` 时是否自动重试
 - `max_review_retries`：自动重试上限
 - `notes`：本次运行的额外说明
@@ -27,6 +27,10 @@ description: Use when running a full chapter pipeline, resuming a chapter stage,
 - 最后应用 prompt 显式参数覆盖
 - 覆盖优先级固定为：prompt 显式参数 > preset 配置 > `default_preset`
 - preset 只允许保存运行参数，不允许保存业务规则
+- `confirm_each_stage` 只提供该 preset 的默认确认策略，`auto_approve_stages` 只对本次调用中点名的阶段生效
+- 对任一阶段，最终是否等待确认按这个公式判断：`needs_confirm(stage) = confirm_each_stage && stage_not_in(auto_approve_stages)`
+- 因此，`auto_approve_stages` 只会让名单内阶段跳过确认，不会把名单外阶段也一起跳过；这就是 partial-skip 的唯一规则
+- 当 `confirm_each_stage = false` 时，所有阶段都默认自动继续，`auto_approve_stages` 不再额外改变行为
 
 ## 状态机
 固定状态链如下：
@@ -62,10 +66,13 @@ init -> run_outline -> await_outline_confirm -> run_draft -> await_draft_confirm
 
 ## 断点续跑
 - 可以从 `outline`、`draft`、`humanize`、`review`、`summary` 任一阶段恢复
-- 从 `draft` 开始前，必须存在已批准的大纲
-- 从 `humanize` 开始前，必须存在指定的 `raw`
-- 从 `review` 开始前，必须存在指定的 `anti`
-- 从 `summary` 开始前，必须存在 `pass` 的 `review` 且用户已批准定稿
+- 断点续跑不依赖额外的持久化状态文件；跨 invocation 的恢复判断只看三类来源：目标产物是否存在且路径匹配、产物内记录的阶段 metadata、以及本次调用显式给出的 `from_stage` / `stop_after` / `auto_approve_stages` / `auto_retry_on_revise` / `max_review_retries` / 用户继续执行指令
+- 其中，批准状态的唯一来源是对应 canonical 产物里的阶段 metadata 加上本次调用的显式继续指令；不会从会话记忆、文件修改时间或额外状态文件推断批准结果
+- 评审通过后的“是否继续归档”不靠会话记忆推断，必须由 `review` 产物里的 metadata 和当前调用的显式继续指令共同决定
+- 从 `draft` 开始前，必须存在已批准的大纲产物，且该大纲文件的 metadata 能表明它已经被批准用于起草
+- 从 `humanize` 开始前，必须存在指定的 `raw` 产物，且其 metadata 能指向目标草稿版本
+- 从 `review` 开始前，必须存在指定的 `anti` 产物，且其 metadata 能指向目标原稿版本
+- 从 `summary` 开始前，必须存在 `pass` 的 `review` 产物；如果当前调用没有显式继续归档或等价的自动确认参数，则必须停在 `await_review_confirm`
 - 断点续跑只重用已有 canonical 产物，不绕过前置门禁
 - 不允许把 `summary` 当作脱离 `review` 的补摘要工具
 
