@@ -11,6 +11,7 @@ description: >
 ## 共享基准输入
 
 按 `_shared/context-baseline.md` 的同章单次整读契约复用共享基线；本阶段不单独触发整文件重读。
+- 若当前 invocation 直接从本阶段开始，且同章节尚无可复用的共享上下文，则必须先读取 `_shared/context-baseline.md` 并建立共享基线；已有同章共享上下文时可直接复用。
 
 ## 本 skill 专属输入
 
