@@ -1252,9 +1252,13 @@ PR3：`refactor(jiuzhou/planning): split long planning files + introduce chapter
 
 （用户合并前完成并记录结果）
 
+本 PR 合并到 main 前，用户需手工跑一次单章 review（任意已有章或新 ch），确认：
+
 - [ ] 一章 review 输出 JSON 结构符合 `_shared/review-schema.md`
-- [ ] `language_and_genre_fit` 维度评分稳定性 ≥ ±1 分
+- [ ] `language_and_genre_fit` 维度评分稳定性 ≥ ±1 分（§七 删除后，风格判断退回 `CLAUDE.md` 来源）
 - [ ] `schema_version: 4`、9 个 dimension 键完整
+
+（PR1 不包含自动化冒烟测试。runner 层没改动，`scripts/test/run_chapters_test.sh` 不受影响。）
 
 ---
 
