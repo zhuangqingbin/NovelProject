@@ -139,7 +139,7 @@ TSV 列定义：
 | --- | --- | --- |
 | `chapter_id` | `metadata.chapter_id`；回退到路径 | — |
 | `title` | review 正文标题/大纲标题 | `无标题` |
-| `word_count` | `metadata.body_word_count` | 与 `metadata.body_word_count` 同口径：正文本体 Unicode 字符数，保留正文内部换行，不含标题行/附录/分隔线/说明文字 |
+| `word_count` | `metadata.body_word_count` | 与 `metadata.body_word_count` 同口径：正文本体 Unicode 字符数，去掉所有换行，不含标题行/附录/分隔线/说明文字 |
 | `one_line_summary` | summary 生成 | 必填 |
 | `volume` | `metadata.volume`；回退到 `outline.md` | — |
 | `final_version` | `metadata.draft_version` | 文件名提取 |
