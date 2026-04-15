@@ -108,8 +108,8 @@ description: >
 ## 正文长度裁决
 
 - `chapter-review` 是正文主文长度的唯一正式计数阶段。
-- 计数对象固定为 `versionX-anti.md` 的正文本体，口径与 `metadata.body_word_count` 完全一致：不含 Markdown 标题行，不含评审报告、分隔线、附录、说明文字。
-- `metadata.body_word_count` 必须按 UTF-8 文本的 Unicode 字符数统计，不计标题行，不把字节数当字数；禁止使用 `awk length()`、`wc -c` 等按字节口径统计中文正文。
+- 计数对象固定为 `versionX-anti.md` 的正文本体，口径与 `metadata.body_word_count` 完全一致：保留正文内部换行，去掉标题行，不含评审报告、分隔线、附录、说明文字。
+- `metadata.body_word_count` 必须按 UTF-8 文本的 Unicode 字符数统计，正文内部换行符照常计入字符数；不计标题行，不把字节数当字数；禁止使用 `awk length()`、`wc -c` 等按字节口径统计中文正文。
 - 默认目标区间继承本书章节硬规则；若本章最新 `outline_vN.md` 明确写了不同的预估字数或放宽依据，以该大纲为准。
 - 只要 `metadata.body_word_count` 不在本章目标区间内，默认记为 `length_out_of_range`，并作为 `hard_blockers` 的首条输出。
 - `length_out_of_range` 不参与文章分换算，但会直接阻断过稿；除非本章已有明确放宽依据，否则命中后 `decision` 只能是 `revise`。
@@ -312,7 +312,7 @@ append 到目标评审稿末尾：
 | `metadata.volume` | string | 如 `第一卷·河妖卷`；从大纲锚定 |
 | `metadata.volume_index` | int | 卷序号 |
 | `metadata.draft_version` | string | 如 `v2`；从文件名提取 |
-| `metadata.body_word_count` | int | 正文本体 Unicode 字符数；不含标题行/附录/分隔线/说明文字 |
+| `metadata.body_word_count` | int | 正文本体 Unicode 字符数；保留正文内部换行，不含标题行/附录/分隔线/说明文字 |
 | `metadata.outline_function` | string | 大纲预定功能 |
 | `metadata.scene_types_detected` | string[] | 中文标签数组 |
 | `metadata.chapter_function` | string | 功能短标签 |
@@ -334,7 +334,7 @@ append 到目标评审稿末尾：
 
 要求：
 - v4 起 `*_total` 记录真实总数，数组允许截短；`*_total >= 数组长度`
-- `body_word_count` 口径固定；人读版同步显示；字数不参与文章分换算，但会决定是否命中 `length_out_of_range` 过稿 blocker
+- `body_word_count` 口径固定；人读版同步显示；保留正文内部换行并按 Unicode 字符计数；字数不参与文章分换算，但会决定是否命中 `length_out_of_range` 过稿 blocker
 - 若使用脚本统计 `body_word_count`，默认使用 `python3` 按 UTF-8 读取后计数字符；不要使用 `awk length()`、`wc -c` 或其他字节口径命令
 - 若当前 `draft_version` 不是首轮且同章上一轮评审存在，`previous_review_delta` 必须基于上一轮真实评审填写；人读版 `上一版变化` 不得写 `无上一版可对照`
 - 证据落到具体句子/段落，不写空泛判断

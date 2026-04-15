@@ -35,9 +35,9 @@ Fast-path 补充：
 ## Canonical 写入纪律
 
 通则见 `_shared/guardrails.md`。补充：
-- 六份目标文件（rolling-summary、continuity-dashboard、stable-facts-dashboard、chapters_info.tsv、两份 snapshot）全部在内存中整理完成后再逐一落盘
+- 七份目标文件（rolling-summary、continuity-dashboard、stable-facts-dashboard、chapters_info.tsv、三份 snapshots）全部在内存中整理完成后再逐一落盘
 - 任一文件落盘后本轮不再做 diff/cmp/tail/回读/二次修补
-- snapshot 直接来自本轮内存中的最终面板文本，不重新读取刚写出的 dashboard
+- 三份 snapshots 直接来自本轮内存中的最终文本，不重新读取刚写出的 dashboard / summary
 
 ---
 
@@ -139,7 +139,7 @@ TSV 列定义：
 | --- | --- | --- |
 | `chapter_id` | `metadata.chapter_id`；回退到路径 | — |
 | `title` | review 正文标题/大纲标题 | `无标题` |
-| `word_count` | `metadata.body_word_count` | 同口径统计 |
+| `word_count` | `metadata.body_word_count` | 与 `metadata.body_word_count` 同口径：正文本体 Unicode 字符数，保留正文内部换行，不含标题行/附录/分隔线/说明文字 |
 | `one_line_summary` | summary 生成 | 必填 |
 | `volume` | `metadata.volume`；回退到 `outline.md` | — |
 | `final_version` | `metadata.draft_version` | 文件名提取 |

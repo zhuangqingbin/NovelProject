@@ -69,7 +69,7 @@ init -> run_outline -> await_outline_confirm -> run_draft -> await_draft_confirm
 
 - 每阶段先写 canonical 文件；当前 invocation 内可返回 runtime metadata 作为 handoff
 - pipeline 只消费运行参数、canonical 路径与 review 决策字段，不解析正文做流程决策
-- 产物路径：outline → `outlines/outline_vN.md` / draft → `proses/versionX-raw.md` / humanize → `versionX-anti.md` / review → `versionX-review.md` / summary → `summaries/` 各文件与 snapshot
+- 产物路径：outline → `outlines/outline_vN.md` / draft → `proses/versionX-raw.md` / humanize → `versionX-anti.md` / review → `versionX-review.md` / summary → `summaries/` 各文件与三类 snapshots
 - `draft` / `humanize` 阶段即使发现正文可能偏离目标区间，也不单独产出顶层 `failed`；长度正式裁决由 `review` 基于 `versionX-anti.md` 处理
 - 跨 invocation 恢复不依赖 outline/raw/anti 文件的额外 metadata；只有 review 的稳定 JSON 作为持久化门禁
 
@@ -79,7 +79,7 @@ init -> run_outline -> await_outline_confirm -> run_draft -> await_draft_confirm
 - `planning/story/outline.md` 默认只读当前章条目、前后各 `2` 章条目与当前卷卷首概述段
 - `rolling-summary.md` 默认只读 `读取约定`、`前情压缩`、`近章详细`；只有明确续追旧章时才允许按 `chapter_id` 定点回查 `归档详细`
 - `continuity-dashboard.md` 默认只读热区；只有命中旧线索、旧角色状态、旧能力边界时才允许定点回查冷区
-- `summary` 阶段写回 `rolling-summary.md`、`continuity-dashboard.md` 与 snapshot 时，不反向触发上游 stage 扩读或重读
+- `summary` 阶段写回 `rolling-summary.md`、`continuity-dashboard.md`、`stable-facts-dashboard.md`、`chapters_info.tsv` 与三类 snapshots 时，不反向触发上游 stage 扩读或重读
 - pipeline 不把新落盘的 `summaries/` 文件当作额外流程状态；阶段门禁仍只看 canonical 路径、显式参数与 review 稳定 JSON
 
 ## review 分支
