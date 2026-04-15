@@ -33,10 +33,12 @@
 10. 若必须回查，只能先定位章节标题、角色名、条目名或字段名，再做定点局部读取。
 11. `summary` 阶段只做增量写入，不因写回结果触发共享基线重读。
 12. 同章连续轮次默认沿用已读共享上下文；只有换章时，才重新整读共享基线。
+13. 当 `summary` 作为独立 invocation 在批准版 `review` 之后单独启动时，默认主输入只有批准版 `versionX-review.md` 与现有 `summaries/*`；除非批准版缺少必要字段、或 `summaries/*` 与 `planning/` 出现明确冲突信号，否则不得再次整读本文件列出的共享 `planning/` 基准输入。
+14. `chapter-summary` 自己负责维护的现有 `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md`、`summaries/stable-facts-dashboard.md`、`summaries/chapters_info.tsv`，按该 skill 的专属输入规则各读取一次即可；这不算“重新整读共享基线”。
 
 ## 六、执行层硬约束
 
-> 本节只保留可量化的执行硬数字；题材定位、叙事规则、风格红线见 `CLAUDE.md` §一~§七。
+> 本节只保留可量化的执行硬数字；题材定位、叙事、修行战力、人物情感、结构长线、风格红线见 `CLAUDE.md` §一~§七。
 
 - 字数区间：3000-5000（review 统一按 `metadata.body_word_count` 裁决）
 - 场景节拍：3-5 个

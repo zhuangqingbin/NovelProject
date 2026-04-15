@@ -36,9 +36,10 @@ description: >
 - 同一章节任务的连续轮次内，默认复用已经读入的共享基线与共享文件，不重复逐文件读取。
 - 只有命中 `_shared/context-baseline.md` 中定义的重读条件时，才重新执行这份读前清单。
 
-## 章节硬规则 / 风格红线
+## 执行硬约束 / 叙事与风格红线
 
-见 `_shared/context-baseline.md` §六、§七。
+- 执行层硬数字见 `_shared/context-baseline.md` §六
+- 本书题材定位、叙事规则、修行战力红线、人物情感、结构长线、反 AI 腔与风格红线见 `CLAUDE.md` §一~§七
 
 ## 共享 Guardrails
 

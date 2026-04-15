@@ -45,9 +45,10 @@ description: >
 - 只有命中 `_shared/context-baseline.md` 中定义的重读条件时，才重新执行这份读前清单。
 - 若当前续写的是同章 `version2+`，必须读取上一轮 `versionX-review.md`，把其中 `Hard Blockers`、`Major Risks`、`Minor Risks`、`优先修改建议`、`top_actions` 和 `previous_review_delta` 映射成本轮具体改稿目标。
 
-## 章节硬规则 / 风格红线
+## 执行硬约束 / 叙事与风格红线
 
-见 `_shared/context-baseline.md` §六、§七。
+- 执行层硬数字见 `_shared/context-baseline.md` §六
+- 本书题材定位、叙事规则、修行战力红线、人物情感、结构长线、反 AI 腔与风格红线见 `CLAUDE.md` §一~§七
 
 ## 共享 Guardrails
 
