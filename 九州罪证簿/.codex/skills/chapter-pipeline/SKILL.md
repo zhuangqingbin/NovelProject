@@ -135,6 +135,7 @@ init -> run_outline -> await_outline_confirm -> run_draft -> await_draft_confirm
   - `review_revise`：当前 invocation 停在 `review`，且评审结论为 `revise`
   - `review_pass`：当前 invocation 停在 `review`，且评审结论为 `pass`
   - 其他 stop / fail 原因继续按真实阻塞原因填写
+- 顶层 `skills` 字段必须填写本次 invocation 实际调用到的 skill，按实际调用顺序列出；至少包含 `chapter-pipeline`，并补上本次真正执行到的 stage skill；不得写死成固定数组；若某后续 stage 因提前 stop / fail 未真正执行，不得写入 `skills`
 
 不允许把阶段 handoff metadata 直接当顶层返回值。
 
