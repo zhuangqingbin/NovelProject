@@ -2,9 +2,9 @@
 
 > **加载顺序**：先读 `NovelTemplate/.codex/skills/_shared/context-baseline-skeleton.md` 获取通用读取协议，再读本文件获取《九州罪证簿》专属 planning 文件清单、summaries 文件清单与执行层硬数字。本文件规则覆盖骨架同名规则。
 
-> **本文件仅供 `chapter-outline` 使用。** 自本次改动起，`chapter-draft` / `chapter-humanize` / `chapter-review` / `chapter-summary` 不再直接读本文件——它们只读由 outline 阶段产出的 `outlines/outline_vN-context.md`（snapshot）。本文件现在的职责是：定义 outline 阶段读取 planning/summaries 的协议，并规范 snapshot 的产出形态。
+> **本文件仅供 `chapter-outline` 使用。** 自本次改动起，`chapter-draft` / `chapter-review` / `chapter-summary` 不再直接读本文件——它们只读由 outline 阶段产出的 `outlines/outline_vN-context.md`（snapshot）。`chapter-humanize` 既不读本文件也不读 snapshot，仅读 `versionX-raw.md` 完成语言层清洗（CLAUDE.md 随会话自然载入）。本文件现在的职责是：定义 outline 阶段读取 planning/summaries 的协议，并规范 snapshot 的产出形态。
 >
-> 旧章兼容：ch001-ch005 的下游 stage 若检测到 snapshot 不存在，可回退到"按本文件 §一~§三 全套读取"的旧路径；ch006+ 必须有 snapshot，下游不允许 fallback。
+> 旧章兼容：ch001-ch005 的下游 3 阶段（draft / review / summary）若检测到 snapshot 不存在，可回退到"按本文件 §一~§三 全套读取"的旧路径；ch006+ 必须有 snapshot，下游不允许 fallback。humanize 任何章都不走本文件。
 
 ## 一、共享 `planning/` 基准输入
 
@@ -55,10 +55,11 @@
 - 路径：`manuscript/chapters/chXXX/outlines/outline_vN-context.md`
 - 与 `outline_vN.md` 1:1 绑定；outline 换版（v1 → v2）时 context 跟着换版
 - planning/summaries 编辑后不自动失效；需用户手动重跑 outline 才会更新 snapshot
+- **snapshot 一经落盘即被下游 stage（draft / review / summary）视为 ground truth**，ch006+ 强制消费该 snapshot 且不允许回源原 planning 文件；planning 漂移导致的事实偏差由用户在 outline 重跑时校正，snapshot 本身不保证与 planning 当前状态同步
 
 ### 4.2 文件结构
 
-固定为两段：头部元数据（YAML 风格 key-value，不需严格 YAML 合法） + 正文序列化。
+固定为两段：头部元数据（**每行必须是 `<key>: <value>` 格式，可 grep 锁定；不要求严格 YAML 合法但要求字段名文字级稳定**） + 正文序列化。
 
 头部字段（全部必填）：
 
@@ -107,6 +108,7 @@ warnings:
 2. 只包含 outline 实际读到的部分；未读到的部分不补齐
 3. 不加 LLM 的解读或注释
 4. 不加 "以下是..." / "关键点：" 之类引导句
+5. 段落 heading（`## <文件路径> (<range 说明>)`）必须与 `source_manifest` 条目文本逐字一致（包括路径、range 括号内容、空格），这样下游 stage 可以 `grep` 同一字符串同时锚定 manifest 声明和正文位置
 
 ### 4.4 产出时机
 
@@ -114,9 +116,9 @@ outline 完成 `outline_vN.md` 落盘后立即产出 `outline_vN-context.md`，�
 
 ### 4.5 失败处理
 
-- outline 读 planning 时触发错误 → outline 阶段失败；两份文件都不产出
-- outline 写 outline_vN.md 成功但写 snapshot 失败 → 同视为阶段失败；删除 outline_vN.md（回滚），要求用户重跑
-- snapshot 生成后发现 planning 被改 → 不做检测；由用户判断是否重跑
+- outline 读 planning 时触发错误 → outline 阶段失败；两份文件都不落盘
+- **两份文件必须先在内存中一起整理完整再同批落盘；其中任一产出（outline_vN.md 或 outline_vN-context.md）在内存阶段或落盘阶段失败，则两份都不写**（符合 guardrails "canonical 写出即冻结、不可销毁" 纪律：不存在"只落了一半、需要回滚"的状态）
+- snapshot 生成后发现 planning 被改 → 不做检测；下游 stage 信任已落盘的 snapshot 为 ground truth，planning 漂移导致的不一致由用户负责判断是否手动重跑 outline，outline/snapshot 系统本身不做失效保护
 
 ## 六、执行层硬约束
 
