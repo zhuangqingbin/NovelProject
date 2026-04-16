@@ -43,22 +43,29 @@ description: >
 
 ## 默认读取范围
 
-- 本章批准版 `outline_vN.md`
-- `planning/story/outline.md` 整读一次（瘦索引，约 100 行）；当前卷卷级概述从 `planning/story/outline_volumes/vol<当前卷>/overview.md` 整读；当前章逐章条目从 `planning/story/outline_volumes/vol<当前卷>/chapters.md` 按"当前章 + 前后各 `2` 章"局部读取
-- `rolling-summary.md` 只读 `读取约定`、`前情压缩`、`近章详细`
-- `continuity-dashboard.md` 只读热区
-- 只有当前章明确续追旧伏笔、旧知识状态或旧能力边界时，才允许按 `chapter_id` / 条目名定点回查 `rolling-summary.md` 归档详细或 `continuity-dashboard.md` 冷区
+本阶段只读 snapshot + 本阶段专属产物：
+
+- `outlines/outline_vN-context.md`（snapshot，由 chapter-outline 产出；结构见 `_shared/context-baseline.md` §四）
+- 本章批准版 `outlines/outline_vN.md`
+- 上一章定稿末尾 500-800 字（如存在）
+- (version2+) 上一轮 `proses/versionX-review.md`
+
+**不读任何原始 `planning/` 或 `summaries/` 文件。** snapshot 信息不足时，在本阶段产物 metadata 记录 `snapshot_insufficient: true` 与原因（例如"角色 X 的角色卡不在 source_manifest"），不自行回源原文件；反馈给用户，由用户决定是否回 outline 重跑。
+
+**兼容探测（仅为旧章 ch001-ch005）**：若 `outlines/outline_vN-context.md` 不存在，回退到旧规则——按 `_shared/context-baseline.md` §一~§三 全套读取（瘦索引 + 卷概述 + chapter slice + canon + master-case + institutions + power-system + character cards + summaries）。ch006 起 snapshot 必须存在；ch006+ 若 snapshot 缺失，视为 outline 阶段未完成，**不允许 fallback**，直接报错要求重跑 outline。
 
 ## 写之前必须先读
 
-1. 先完整读取 `_shared/context-baseline.md`，并执行其中定义的全部共享读取规则。
-2. 按 `_shared/context-baseline.md` 中的角色读取规则，补读本章实际需要的角色卡正文。
-3. 如果存在上一章文件，读取最后 `500-800` 字，保持语气和钩子衔接。
+1. 读取 `outlines/outline_vN-context.md`（snapshot）。不存在时走兼容探测（见 `## 默认读取范围`）。
+2. 读取本章批准版 `outlines/outline_vN.md`。
+3. 如果存在上一章定稿文件，读取最后 `500-800` 字，保持语气和钩子衔接。
+4. 若当前续写的是同章 `version2+`，必须读取上一轮 `proses/versionX-review.md`，把其中 `Hard Blockers`、`Major Risks`、`Minor Risks`、`优先修改建议`、`top_actions` 和 `previous_review_delta` 映射成本轮具体改稿目标。
+
+**不读 `_shared/context-baseline.md`。** 本阶段的 planning/summaries 语境全部来自 snapshot，不需要独立执行 context-baseline 读取协议。
 
 同章复用规则：
-- 同一章节任务的连续轮次内，默认复用已经读入的共享基线与共享文件，不重复逐文件读取。
-- 只有命中 `_shared/context-baseline.md` 中定义的重读条件时，才重新执行这份读前清单。
-- 若当前续写的是同章 `version2+`，必须读取上一轮 `versionX-review.md`，把其中 `Hard Blockers`、`Major Risks`、`Minor Risks`、`优先修改建议`、`top_actions` 和 `previous_review_delta` 映射成本轮具体改稿目标。
+- 同一章节任务的连续轮次内，默认复用已经读入的 snapshot；不重复读 snapshot 文件。
+- 只有当 `outline_vN` 换版（用户批准新版后）时，才重新读取新的 `outline_vN-context.md`。
 
 ## 执行硬约束 / 叙事与风格红线
 
