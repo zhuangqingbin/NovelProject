@@ -7,12 +7,12 @@
 
 - `CLAUDE.md`：本书写作规则、风格、类型感、人物与修行红线。
 - `AGENTS.md`：本地文件结构、章节产物位置、任务路由。
-- `.codex/skills/chapter-outline/`：章节大纲阶段的唯一流程来源。
-- `.codex/skills/chapter-draft/`：正文原稿阶段的唯一流程来源。
-- `.codex/skills/chapter-humanize/`：正文去 AI 清洗阶段的唯一流程来源。
-- `.codex/skills/chapter-review/`：章节统一评审与过稿判断的唯一流程来源。
-- `.codex/skills/chapter-summary/`：滚动摘要与连续性面板更新的唯一流程来源。
-- `.codex/skills/chapter-pipeline/`：整章自动化流水线的唯一总控入口。
+- `.codex/skills/chapter-outline/`：章节大纲阶段的唯一流程来源；通用骨架见 `NovelTemplate/.codex/skills/chapter-outline/SKILL.md`，本书专属规则见本目录 `OVERRIDE.md`。
+- `.codex/skills/chapter-draft/`：正文原稿阶段的唯一流程来源；通用骨架见 `NovelTemplate/.codex/skills/chapter-draft/SKILL.md`，本书专属规则见本目录 `OVERRIDE.md`。
+- `.codex/skills/chapter-humanize/`：正文去 AI 清洗阶段的唯一流程来源；通用骨架见 `NovelTemplate/.codex/skills/chapter-humanize/SKILL.md`，本书专属规则见本目录 `OVERRIDE.md`。
+- `.codex/skills/chapter-review/`：章节统一评审与过稿判断的唯一流程来源；通用骨架见 `NovelTemplate/.codex/skills/chapter-review/SKILL.md`，本书专属 blocker/维度/阈值见本目录 `OVERRIDE.md`。
+- `.codex/skills/chapter-summary/`：滚动摘要与连续性面板更新的唯一流程来源；通用骨架见 `NovelTemplate/.codex/skills/chapter-summary/SKILL.md`，本书专属字段与术语约束见本目录 `OVERRIDE.md`。
+- `.codex/skills/chapter-pipeline/`：整章自动化流水线的唯一总控入口；通用骨架见 `NovelTemplate/.codex/skills/chapter-pipeline/SKILL.md`，本书 preset 与预算覆写见本目录 `OVERRIDE.md`。
 
 ## 二、项目文件结构
 
@@ -170,6 +170,7 @@ summaries/
 - `summaries/` 是自动维护的连续性运行层，承担正文连续性的增量记录：章节摘要、章节索引、长线状态、知识状态、修行边界，以及长期稳定事实暂存项。
 - 新章节若与 `planning/` 已锁稳定设定正面冲突，一律视为最高优先级 blocker，必须在评审阶段解决，不得进入定稿与 `summaries/`。
 - `rolling-summary.md`、`continuity-dashboard.md`、`stable-facts-dashboard.md` 若与 `planning/` 冲突，以 `planning/` 为准，并视为需人工清理的连续性运行层异常记录。
+- `NovelTemplate/.codex/skills/<stage>/SKILL.md` 是通用骨架；各阶段执行前，先读骨架，再读本书 `OVERRIDE.md`，OVERRIDE 规则优先。
 
 ## 七、冲突处理
 

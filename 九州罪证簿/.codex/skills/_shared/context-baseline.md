@@ -1,5 +1,7 @@
 # 共享上下文基线
 
+> **加载顺序**：先读 `NovelTemplate/.codex/skills/_shared/context-baseline-skeleton.md` 获取通用读取协议，再读本文件获取《九州罪证簿》专属 planning 文件清单、summaries 文件清单与执行层硬数字。本文件规则覆盖骨架同名规则。
+
 > 本文件定义《九州罪证簿》五个核心阶段 skill（`chapter-outline`、`chapter-draft`、`chapter-humanize`、`chapter-review`、`chapter-summary`）的共享基准。五者都必须先读本文件，再补各自专属输入。
 
 ## 一、共享 `planning/` 基准输入
