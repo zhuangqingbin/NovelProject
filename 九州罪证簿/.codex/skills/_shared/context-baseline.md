@@ -92,32 +92,92 @@ warnings:
 - `ch<X> 未登记在 chapter-segment-map，本次全量回退读 planning/{master-case,institutions,power-system}`
 - `character card <name> not found`
 
-### 4.3 正文序列化规则
+### 4.3 正文序列化规则：shell 机械拼接，禁止 LLM 生成内容
 
-头部之后以 `---` 分隔，正文部分每个读取的文件一段，形如：
+**核心纪律**：头部之后（`---` 分隔之后）的全部文件抄录段**必须通过 shell `cat` / `sed` 命令机械拼接原文件产生，严禁 LLM 将读进来的文件内容再输出一遍当成正文写入**。
+
+原因：snapshot 正文规模 80-150KB。走 LLM 输出 token 会让 outline 阶段慢 10x 以上、成本翻倍；机械拼接只花 shell I/O 时间，零 LLM 输出成本。（这个纪律与 `chapter-summary` 对三份 history snapshot 的处理（`cp` 而非 `apply_patch`）同源。）
+
+每个文件段的结构：
 
 ```
 ## <文件路径> (<range 说明>)
-<忠实抄录文件内容，不做概括、不做改写、不做 LLM 二次总结>
+<shell 拼接的原文件内容，与原文件逐字节一致>
 ```
 
-段落顺序与 `source_manifest` 一致，便于 grep 定位。
-
 **硬约束**：
-1. 抄录内容必须与原文件完全一致，不做任何润色、缩写、重排
-2. 只包含 outline 实际读到的部分；未读到的部分不补齐
-3. 不加 LLM 的解读或注释
-4. 不加 "以下是..." / "关键点：" 之类引导句
-5. 段落 heading（`## <文件路径> (<range 说明>)`）必须与 `source_manifest` 条目文本逐字一致（包括路径、range 括号内容、空格），这样下游 stage 可以 `grep` 同一字符串同时锚定 manifest 声明和正文位置
 
-### 4.4 产出时机
+1. 每段 heading（`## <文件路径> (<range 说明>)`）由 LLM 通过 `echo` 或 heredoc 写入，且与 `source_manifest` 条目文本**逐字一致**（路径、range 括号内容、空格都要对得上），下游 stage 可以 `grep` 同一字符串同时锚定 manifest 声明和正文位置
+2. heading 之后的文件内容**必须用 `cat <source> >> <snapshot>` 或 `sed -n '<a>,<b>p' <source> >> <snapshot>` 追加**；**禁止** LLM 重新键入、改写、润色、缩写、重排、解读、加注释；**禁止** 走 `apply_patch` / `Write` 反复覆盖 snapshot
+3. 只拼入 outline 实际读到的部分；未读到的部分不拼
+4. 各段之间用 `echo "" >> ...` + `echo "---" >> ...` + `echo "" >> ...` 三行分隔，顺序与 `source_manifest` 一致
+5. 拼接时的 cwd 就是 `九州罪证簿/`（与其他 shell 调用同），source 路径用仓库相对路径，snapshot 路径用 `manuscript/chapters/chXXX/outlines/outline_vN-context.md`
 
-outline 完成 `outline_vN.md` 落盘后立即产出 `outline_vN-context.md`，作为同一次 invocation 内的第二份 canonical 输出。两份文件必须同版本同批产出；禁止只产出 outline 不产出 snapshot，也禁止单独更新 snapshot 而不动 outline。
+### 4.4 产出时机：两步工作流
+
+outline 完成 `outline_vN.md` 落盘后，按两步产出 snapshot：
+
+**步骤 A：LLM 写头部骨架（~1KB）**
+
+用 `Write` / `apply_patch` 创建 `outlines/outline_vN-context.md`，只写入头部元数据 + 一个 `---` 分隔符：
+
+```
+# chXXX context snapshot
+
+generated_by: chapter-outline
+generated_at: <ISO 8601 timestamp>
+outline_version: vN
+chapter_id: chXXX
+volume: <卷号>
+
+source_manifest:
+  - <path> (<range 说明>)
+  - ...
+
+warnings:
+  - <string>  # 可空
+
+---
+```
+
+**步骤 B：shell 追加正文（~80-150KB，零 LLM 输出）**
+
+对 `source_manifest` 每个条目按顺序一次 shell 命令完成 heading + 内容 + 分隔符的追加。典型指令链：
+
+```bash
+{
+  echo ""
+  echo "## planning/story/outline.md (full)"
+  cat planning/story/outline.md
+  echo ""
+  echo "---"
+  echo ""
+  echo "## planning/story/outline_volumes/vol1/overview.md (full)"
+  cat planning/story/outline_volumes/vol1/overview.md
+  echo ""
+  echo "---"
+  echo ""
+  echo "## planning/story/outline_volumes/vol1/chapters.md (ch004-ch008)"
+  sed -n '120,320p' planning/story/outline_volumes/vol1/chapters.md
+  echo ""
+  echo "---"
+  # ... 每个 source_manifest 条目一段
+} >> manuscript/chapters/ch006/outlines/outline_v1-context.md
+```
+
+局部读的文件用 `sed -n '<a>,<b>p' <source>` 替换 `cat`；character cards 等按 segment-map 选中的一批文件逐个拼接。多条命令可合并进同一个 `{ ... } >> <snapshot>` 组合，减少调用次数。
+
+**步骤 A / B 共同纪律**：
+
+- 两份产物（`outline_vN.md` + `outline_vN-context.md`）同版本同批；禁止只写头部不拼正文，也禁止只写 outline 不写 snapshot
+- 步骤 A 用一次性 Write；步骤 B 一律用 shell append（`>>`），**不得**用 `Write` 或 `apply_patch` 反复改写已落盘的 snapshot
+- 步骤 B 完成后立刻 `wc -c` 或 `tail` 抽查 snapshot 文件大小与末尾结构；通过即视为 outline 阶段完成
 
 ### 4.5 失败处理
 
 - outline 读 planning 时触发错误 → outline 阶段失败；两份文件都不落盘
-- **两份文件必须先在内存中一起整理完整再同批落盘；其中任一产出（outline_vN.md 或 outline_vN-context.md）在内存阶段或落盘阶段失败，则两份都不写**（符合 guardrails "canonical 写出即冻结、不可销毁" 纪律：不存在"只落了一半、需要回滚"的状态）
+- 步骤 A 失败（头部写不出）→ outline 阶段失败；`outline_vN.md` 若已先落盘则视为不一致状态，需要手动删除重跑（正常流程下步骤 A 简短、几乎不会失败）
+- 步骤 B 失败（某条 `cat` / `sed` 报错 / 文件不存在 / 权限）→ 不 append 任何内容到 snapshot；整个阶段失败；`outline_vN.md` 与已写的头部 snapshot 一并删除，交用户重跑
 - snapshot 生成后发现 planning 被改 → 不做检测；下游 stage 信任已落盘的 snapshot 为 ground truth，planning 漂移导致的不一致由用户负责判断是否手动重跑 outline，outline/snapshot 系统本身不做失效保护
 
 ## 六、执行层硬约束

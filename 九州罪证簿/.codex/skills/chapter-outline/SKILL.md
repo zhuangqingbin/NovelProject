@@ -61,7 +61,10 @@ description: >
 本阶段不加载任何风格 skill，尤其不加载 `writer-chendong`；`writer-chendong` 仅在 `chapter-draft` 使用。
 4. 如有活跃配角修行场面，大纲可记 `配角修路信号`：`展示/成长/代价/裂缝/收束`（不强制）
 5. 输出保存到 `outlines/outline_vN.md`（N 从 1 起；重做时递增，旧版保留）
-6. **同一 invocation 内立即落盘 snapshot**：按 `_shared/context-baseline.md` §四规范，把本次 outline 按共享基线读到的全部 planning/summaries 内容序列化为 `outlines/outline_vN-context.md`。两份文件 N 一致、同批产出；禁止只写 outline 不写 snapshot
+6. **同一 invocation 内按两步落盘 snapshot**（完整规范见 `_shared/context-baseline.md` §四）：
+   - **步骤 A**：用 Write 一次性生成 `outlines/outline_vN-context.md` 头部（~1KB 的 YAML 风格元数据 + `source_manifest` 列表 + `warnings` + 尾部 `---` 分隔符）
+   - **步骤 B**：用 shell `{ echo heading; cat source; echo; echo ---; ... } >> outlines/outline_vN-context.md` 机械拼接正文；**严禁** LLM 把读进来的 planning 内容再输出一遍当正文——那会让本阶段慢 10x、token 翻倍
+   - 两份文件（outline_vN.md + outline_vN-context.md）同版本同批；禁止只写一个
 7. 等待用户决策。有修改意见时基于上一版生成新版（`outline_v1.md` 与 `outline_v1-context.md` 都保留不动；新版为 `outline_v2.md` + `outline_v2-context.md`），循环至用户批准
 8. **未经用户明确批准，绝不进入正文阶段**
 
