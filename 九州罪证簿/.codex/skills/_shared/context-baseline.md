@@ -46,21 +46,6 @@
 16. `master-case/`、`institutions/`、`power-system/` 为**分段目录**，默认只读当前章在 `planning/core/chapter-segment-map.md` 中登记的文件；各目录的 `README.md` 为必读基线。
 17. `chapter-segment-map.md` 中未登记当前 `ch_id` 时，退化为全量读对应目录下全部文件（兜底），但必须在人读版结论或产物的 warn 字段输出：`chXXX 未登记在 chapter-segment-map，本次全量回退读 planning/{master-case,institutions,power-system}`；该警告不影响 decision，但用户看到后应回填 map 条目。
 
-## 六、执行层硬约束
-
-> 本节只保留可量化的执行硬数字；题材定位、叙事、修行战力、人物情感、结构长线、风格红线见 `CLAUDE.md` §一~§七。
-
-- 字数区间：3000-5000（review 统一按 `metadata.body_word_count` 裁决）
-- 场景节拍：3-5 个
-- 每章至少推进下列三条中的一条以上：①证据线 ②卷宗状态线（待核/已定/附妖/可焚/留底/移总库等）③人物关系或立场线
-- 活跃配角修行场面须体现"成长/代价/认知变化"之一，避免连续多章静态展示
-- 章尾钩子至少一种：新证物 / 名字异常 / 副卷 / 批印 / 旧契回响 / 程序门槛变化
-
-## 八、共享 Guardrails
-
-- 共享禁止项、长度纪律、canonical 写入纪律与读取纪律统一见 `_shared/guardrails.md`
-- 各阶段如无专属覆写，直接适用该文件
-
 ## 四、Snapshot 产出规范（仅 `chapter-outline` 执行）
 
 本节定义 chapter-outline 阶段在完成 §一~§三 规定的读取 + 章节大纲写作后，如何同步落盘一份 per-chapter context snapshot，供下游 3 阶段（draft / review / summary）消费。
@@ -132,3 +117,18 @@ outline 完成 `outline_vN.md` 落盘后立即产出 `outline_vN-context.md`，�
 - outline 读 planning 时触发错误 → outline 阶段失败；两份文件都不产出
 - outline 写 outline_vN.md 成功但写 snapshot 失败 → 同视为阶段失败；删除 outline_vN.md（回滚），要求用户重跑
 - snapshot 生成后发现 planning 被改 → 不做检测；由用户判断是否重跑
+
+## 六、执行层硬约束
+
+> 本节只保留可量化的执行硬数字；题材定位、叙事、修行战力、人物情感、结构长线、风格红线见 `CLAUDE.md` §一~§七。
+
+- 字数区间：3000-5000（review 统一按 `metadata.body_word_count` 裁决）
+- 场景节拍：3-5 个
+- 每章至少推进下列三条中的一条以上：①证据线 ②卷宗状态线（待核/已定/附妖/可焚/留底/移总库等）③人物关系或立场线
+- 活跃配角修行场面须体现"成长/代价/认知变化"之一，避免连续多章静态展示
+- 章尾钩子至少一种：新证物 / 名字异常 / 副卷 / 批印 / 旧契回响 / 程序门槛变化
+
+## 八、共享 Guardrails
+
+- 共享禁止项、长度纪律、canonical 写入纪律与读取纪律统一见 `_shared/guardrails.md`
+- 各阶段如无专属覆写，直接适用该文件
