@@ -10,20 +10,20 @@ description: >
 
 ## 共享基准输入
 
-先读 `_shared/context-baseline.md`，按其共享读取规则建立本章上下文。同章内"一次整读、后续定点回查"。
+本阶段 planning/summaries 语境全部来自 snapshot（见 `## 默认读取范围`）。**不读 `_shared/context-baseline.md`**。
 
 ## Skill 加载顺序
 
-- 起步只读本 skill、共享基线、必要角色卡与上一章尾段
+- 起步只读本 skill、snapshot 与上一章尾段（角色卡从 snapshot 内抄录的 `planning/characters/` 段读取，不再独立加载原文件）
 - 不补读上游生成类 skill；只沿用已批准大纲
 - 未进入评审/归档阶段前不预读 `chapter-review`、`chapter-summary`
 
 ## 本 skill 专属输入
 
-- 当前章节实际需要的角色卡正文（按 `_shared/context-baseline.md` 的角色读取规则补读）
+- 本章出场角色的角色卡正文：从 snapshot 内抄录的 `planning/characters/<name>.md` 段读取，不独立打开角色卡原文件
 - 上一章定稿末尾 `500-800` 字（如存在）
   仅读取上一章定稿正文尾段；不得读取前章全文或其他文件，也不得用 `rg`、全文 `sed`、全文 `cat` 扫描。
-- 默认不读取其他章节的 `versionX-review.md` 或其 `## 章节评审报告` 附录；跨章节衔接只认上一章正文尾段与共享 `summaries/`。
+- 默认不读取其他章节的 `versionX-review.md` 或其 `## 章节评审报告` 附录；跨章节衔接只认上一章正文尾段与 snapshot 内抄录的 `summaries/` 段。
 - 若当前要写的是同章 `version2+`，则必须读取同章上一轮 `versionX-review.md`；该评审稿的中文评审正文是本轮改稿主输入，不得跳过。
 
 ## 角色卡按需加载
@@ -91,7 +91,7 @@ description: >
 ## 输出规则
 
 1. 确认批准版大纲（`outline_vN.md`）
-2. 确认共享基线可复用；按共享基线的单章单次整读契约执行。确认章节硬规则已生效
+2. 确认 snapshot 可复用；snapshot 不存在或失配时走 `## 默认读取范围` 的兼容探测。确认章节硬规则已生效
 3. 若有活跃配角修行戏，自检该角色是否有可感知变化（成长/代价/裂缝/收束）
 4. 若当前是 `version2+`，先把上一轮 `versionX-review.md` 的中文评审结论整理成改稿清单；本轮 raw 必须逐项响应上一轮 review，而不是只凭大纲自由重写
 5. **调用 `cw-prose-writing` `writer-chendong`** 做风格指导，遵守风格红线和禁止项，以大纲为基础一次写出正文

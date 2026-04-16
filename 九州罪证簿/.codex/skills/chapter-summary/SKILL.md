@@ -35,10 +35,10 @@ description: >
 2. 默认读取批准版 `versionX-anti.md`（正文+标题）、`versionX-review.md`（评审+JSON）与现有 `summaries/*`；正文与标题只从 anti 取，评分/metadata 只从 review.md 的 JSON 块取
 3. review.md 自新骨架起只含评审报告 + JSON，结构短（~5KB），整读一次即可；**不要再用 `rg`/分段 `sed` 去切 JSON 块**，避免 shell quoting 触发循环失败
 4. **严禁**直接读 `planning/*` 或原始 `summaries/*` 之外的任何文件；批准版缺少必要字段或冲突信号出现时，写入 warn 交给用户，不自行回源
-4. `chapters_info.tsv` 缺失时按流程创建
-5. 本 skill 不定义 review JSON schema；字段定义以 `chapter-review` 为准
-6. 输入文件各只读取一次；在内存中整理四份 dashboard + 定稿 `chXXX.md` 的最终文本后，用一次 `apply_patch` 一次性写回。三份 snapshots **不在 `apply_patch` 里**——在 dashboard 落盘完成后，改用 3 条 `cp` 命令从刚落盘的 dashboard 复制生成
-7. 写 `manuscript/chapters/chXXX.md` 定稿正文时，内容**直接从 `versionX-anti.md` 复制**，不经 review.md；**严禁**读取前章 `chXXX-1.md` 或任何前章产物"参考格式"，定稿文件结构固定（标题行 + 正文段落，无附录）
+5. `chapters_info.tsv` 缺失时按流程创建
+6. 本 skill 不定义 review JSON schema；字段定义以 `chapter-review` 为准
+7. 输入文件各只读取一次；在内存中整理四份 dashboard + 定稿 `chXXX.md` 的最终文本后，用一次 `apply_patch` 一次性写回。三份 snapshots **不在 `apply_patch` 里**——在 dashboard 落盘完成后，改用 3 条 `cp` 命令从刚落盘的 dashboard 复制生成
+8. 写 `manuscript/chapters/chXXX.md` 定稿正文时，内容**直接从 `versionX-anti.md` 复制**，不经 review.md；**严禁**读取前章 `chXXX-1.md` 或任何前章产物"参考格式"，定稿文件结构固定（标题行 + 正文段落，无附录）
 
 Fast-path 补充：
 - 归档只消费当前批准版 `versionX-anti.md` 与 `versionX-review.md`；同章旧版 `versionY-*` 与旧 `revise` 结果默认一律忽略
@@ -54,7 +54,7 @@ Fast-path 补充：
 - 任何 `summaries/stable-facts-snapshots/snapshot-after-ch*.md`
 - 任何前章定稿正文 `manuscript/chapters/ch*.md` 或前章 `proses/version*-raw|anti|review.md`
 - 任何当前章旧版 `versionY-review.md`（Y != 批准版 X）
-- `planning/*`（仅当批准版 review 缺字段或与 summaries/* 明确冲突时，才允许定点回查）
+- `planning/*`（**严禁直接读**；冲突信号一律写入 warn 交给用户，不自行回源。见 `## 共享基线兜底`）
 
 snapshots 只用于人工历史回查，不参与增量归档。前章正文已由 `summaries/rolling-summary.md` 的"近章详细"与"前情压缩"代偿。
 
