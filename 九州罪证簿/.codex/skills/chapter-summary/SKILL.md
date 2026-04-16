@@ -11,10 +11,15 @@ description: >
 
 ## 共享基线兜底
 
-`_shared/context-baseline.md` 只保留为兜底输入，不是独立 `summary` invocation 的默认输入。默认主输入只有批准版 `versionX-anti.md`、`versionX-review.md` 与现有 `summaries/*`；只有在批准版缺少必要字段、`summaries/*` 与 `planning/` 出现明确冲突信号，或需要补卷次 / 术语 / 制度硬边界时，才允许回退到共享基线或 `planning/*` 做定点局部读取。
+本阶段不直接读 `_shared/context-baseline.md`。planning/summaries 的硬边界在 `outlines/outline_vN-context.md`（snapshot）里已完整抄录。默认主输入只有 snapshot + 批准版 `versionX-anti.md` + `versionX-review.md` + 现有 `summaries/*`。
+
+**不回源**：即便批准版缺少必要字段、或 `summaries/*` 与 snapshot 内容出现冲突信号，也不得直接读 `planning/*` 或原始 `summaries/*` 之外的文件——把冲突写入 review revise 结论或作为 summary 的 warn 反馈给用户；由用户决定是否回 outline 重拉 snapshot。
+
+**兼容探测**：若 snapshot 不存在（旧章 ch001-ch005），回退到旧规则——按 `_shared/context-baseline.md` §一~§三 做定点局部读取。ch006+ 若 snapshot 缺失，视为前置 outline 阶段未完成，不允许走 fallback。
 
 ## 本 skill 专属输入
 
+- snapshot：`outlines/outline_vN-context.md`（planning/summaries 硬边界来源；其中包含本章卷号、制度术语、canon 硬约束、角色卡、summaries 现状等）
 - 批准版正文冻结稿：`manuscript/chapters/chXXX/proses/versionX-anti.md`（**唯一正文来源**，含标题；写 `chXXX.md` 定稿正文直接从此文件复制）
 - 批准版评审稿：`manuscript/chapters/chXXX/proses/versionX-review.md`（**只含评审报告 + JSON**，自 review 骨架变更后不再含 anti 正文）
 - 从批准版 review 中只需读取以下核心字段（review.md 本身已短；整读即可，无需 fast-path 切片）：
@@ -26,9 +31,10 @@ description: >
 
 ## 输入流程
 
-1. 默认读取批准版 `versionX-anti.md`（正文+标题）、`versionX-review.md`（评审+JSON）与现有 `summaries/*`；正文与标题只从 anti 取，评分/metadata 只从 review.md 的 JSON 块取
-2. review.md 自新骨架起只含评审报告 + JSON，结构短（~5KB），整读一次即可；**不要再用 `rg`/分段 `sed` 去切 JSON 块**，避免 shell quoting 触发循环失败
-3. 只有在批准版缺少必要字段、`summaries/*` 与 `planning/` 出现明确冲突信号，或需要补卷次 / 术语 / 制度硬边界时，才允许回退到 `_shared/context-baseline.md` 或 `planning/*` 做定点局部读取；默认不得整读
+1. 读取 snapshot `outlines/outline_vN-context.md`；snapshot 缺失时走兼容探测（见 `## 共享基线兜底`）
+2. 默认读取批准版 `versionX-anti.md`（正文+标题）、`versionX-review.md`（评审+JSON）与现有 `summaries/*`；正文与标题只从 anti 取，评分/metadata 只从 review.md 的 JSON 块取
+3. review.md 自新骨架起只含评审报告 + JSON，结构短（~5KB），整读一次即可；**不要再用 `rg`/分段 `sed` 去切 JSON 块**，避免 shell quoting 触发循环失败
+4. **严禁**直接读 `planning/*` 或原始 `summaries/*` 之外的任何文件；批准版缺少必要字段或冲突信号出现时，写入 warn 交给用户，不自行回源
 4. `chapters_info.tsv` 缺失时按流程创建
 5. 本 skill 不定义 review JSON schema；字段定义以 `chapter-review` 为准
 6. 输入文件各只读取一次；在内存中整理四份 dashboard + 定稿 `chXXX.md` 的最终文本后，用一次 `apply_patch` 一次性写回。三份 snapshots **不在 `apply_patch` 里**——在 dashboard 落盘完成后，改用 3 条 `cp` 命令从刚落盘的 dashboard 复制生成
@@ -174,7 +180,7 @@ TSV 列定义：
 | `title` | `versionX-anti.md` 首行 `# 标题` / 大纲 `标题` 字段 | `无标题` |
 | `word_count` | `metadata.body_word_count` | 与 `metadata.body_word_count` 同口径：正文本体 Unicode 字符数，去掉所有换行，不含标题行/附录/分隔线/说明文字 |
 | `one_line_summary` | summary 生成 | 必填 |
-| `volume` | `metadata.volume`；回退到 `outline.md` 七卷索引表 | — |
+| `volume` | `metadata.volume`；回退到 snapshot 头部 `volume` 字段 | — |
 | `final_version` | `metadata.draft_version` | 文件名提取 |
 | `article_score` | `article_score` | `NA` |
 | `decision` | `decision` | `NA` |
