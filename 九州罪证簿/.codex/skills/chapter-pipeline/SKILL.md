@@ -69,16 +69,18 @@ init -> run_outline -> await_outline_confirm -> run_draft -> await_draft_confirm
 
 - 每阶段先写 canonical 文件；当前 invocation 内可返回 runtime metadata 作为 handoff
 - pipeline 只消费运行参数、canonical 路径与 review 决策字段，不解析正文做流程决策
-- 产物路径：outline → `outlines/outline_vN.md` / draft → `proses/versionX-raw.md` / humanize → `versionX-anti.md` / review → `versionX-review.md` / summary → `summaries/` 各文件与三类 snapshots
+- 产物路径：outline → `outlines/outline_vN.md` + `outlines/outline_vN-context.md`（两份同批） / draft → `proses/versionX-raw.md` / humanize → `versionX-anti.md` / review → `versionX-review.md` / summary → `summaries/` 各文件与三类 snapshots
+- outline 阶段两份文件必须同时产出；只有 outline_vN.md 无 outline_vN-context.md 视为 outline 未完成
 - `draft` / `humanize` 阶段即使发现正文可能偏离目标区间，也不单独产出顶层 `failed`；长度正式裁决由 `review` 基于 `versionX-anti.md` 处理
 - 跨 invocation 恢复不依赖 outline/raw/anti 文件的额外 metadata；只有 review 的稳定 JSON 作为持久化门禁
 
 ## 上下文预算契约
 
 - pipeline 只传递 stage 既有的读取预算，不自行放大共享上下文范围
-- `planning/story/outline.md` 整读一次（瘦索引，约 100 行）；当前卷卷级概述从 `planning/story/outline_volumes/vol<当前卷>/overview.md` 整读；当前章逐章条目从 `planning/story/outline_volumes/vol<当前卷>/chapters.md` 按"当前章 + 前后各 `2` 章"局部读取
-- `rolling-summary.md` 默认只读 `读取约定`、`前情压缩`、`近章详细`；只有明确续追旧章时才允许按 `chapter_id` 定点回查 `归档详细`
-- `continuity-dashboard.md` 默认只读热区；只有命中旧线索、旧角色状态、旧能力边界时才允许定点回查冷区
+- `chapter-outline` 阶段按 `_shared/context-baseline.md` §一~§三 读 planning/summaries，并按 §四 落盘 `outlines/outline_vN-context.md` snapshot
+- `chapter-draft` / `chapter-review` / `chapter-summary` 阶段只读 snapshot + 本阶段专属产物；**不读 `planning/` 或 `summaries/` 原文件**
+- `chapter-humanize` 阶段只读 `versionX-raw.md`；**不读 snapshot、不读 planning、不读 summaries**
+- 兼容层：snapshot 不存在时（仅 ch001-ch005），下游阶段回退到按 `_shared/context-baseline.md` §一~§三 读原文件；ch006+ snapshot 必须存在
 - `summary` 阶段写回 `rolling-summary.md`、`continuity-dashboard.md`、`stable-facts-dashboard.md`、`chapters_info.tsv` 与三类 snapshots 时，不反向触发上游 stage 扩读或重读
 - pipeline 不把新落盘的 `summaries/` 文件当作额外流程状态；阶段门禁仍只看 canonical 路径、显式参数与 review 稳定 JSON
 
