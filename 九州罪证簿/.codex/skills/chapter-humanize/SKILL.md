@@ -10,13 +10,16 @@ description: >
 
 ## 共享基准输入
 
-按 `_shared/context-baseline.md` 的同章单次整读契约复用共享基线；本阶段不单独触发整文件重读。
-- 若当前 invocation 直接从本阶段开始，且同章节尚无可复用的共享上下文，则必须先读取 `_shared/context-baseline.md` 并建立共享基线；已有同章共享上下文时可直接复用。
+**本阶段不读任何共享基线文件。** humanize 只做语言层清洗（去 AI 腔、措辞、节奏、修辞），不做剧情、事实、设定判断，无需 planning/summaries 语境。
+
+**不读 snapshot、不读 `_shared/context-baseline.md`、不读 `planning/`、不读 `summaries/`。** CLAUDE.md 里的 AI 腔禁用词、统一术语表、人物语言指纹会随会话自然载入，humanize 凭此完成本阶段工作即可。
 
 ## 本 skill 专属输入
 
-- 正文原稿：`proses/versionX-raw.md`
+- 正文原稿：`proses/versionX-raw.md`（**唯一输入**）
 - 清洗输出：`proses/versionX-anti.md`
+
+本阶段不依赖 snapshot、不依赖 planning、不依赖 summaries。若清洗过程中感到事实层不确定，应在 `versionX-anti.md` 保留原文对应句段，标记为 "humanize 阶段未动，建议 review 层复核"，而不是回头读 planning 补证。
 
 ## Canonical 写入纪律
 
