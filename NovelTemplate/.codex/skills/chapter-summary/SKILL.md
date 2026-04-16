@@ -16,16 +16,21 @@ description: 在章节定稿后，增量更新 rolling summary、continuity dash
 ## 本 skill 专属输入
 
 - 批准版评审稿：`manuscript/chapters/chXXX/proses/versionX-review.md`
+- 从批准版 review 中只需读取以下核心字段（不需整读）：
+  `metadata.chapter_id`、`metadata.volume`、`metadata.draft_version`、`metadata.body_word_count`、
+  `article_score`、`decision`、`threshold`、`hard_blockers_total`、`major_risks_total`、`minor_risks_total`、
+  `top_actions`、`metadata.outline_function`（供 one_line_summary 参考）
 - `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md`、`summaries/stable-facts-dashboard.md`、`summaries/chapters_info.tsv`（按存在情况增量读取）
 - 同章旧版 `versionY-review.md`、旧 `revise` 报告与历史评审附录默认不是输入；除非批准版缺失、损坏或关键字段缺失，否则不得回退读取
 
 ## 输入流程
 
 1. 默认读取批准版 `versionX-review.md` 与现有 `summaries/*`；批准版 review 同时承担正文、标题与评分/metadata 的唯一来源
-2. 只有在批准版缺少必要字段、`summaries/*` 与 `planning/` 出现明确冲突信号，或需要补卷次 / 术语 / 制度硬边界时，才允许回退到 `_shared/context-baseline.md` 或 `planning/*` 做定点局部读取；默认不得整读
-3. `chapters_info.tsv` 缺失时按流程创建
-4. 本 skill 不定义 review JSON schema；字段定义以 `chapter-review` 为准
-5. 输入文件各只读取一次；在内存中整理所有目标文件最终文本后一次性写回
+2. Fast-path JSON 读取：如果 `versionX-review.md` 末尾已有标准 Machine Readable JSON 块，优先只解析该 JSON 块提取上列核心字段；只有字段缺失或 JSON 损坏时才回读正文
+3. 只有在批准版缺少必要字段、`summaries/*` 与 `planning/` 出现明确冲突信号，或需要补卷次 / 术语 / 制度硬边界时，才允许回退到 `_shared/context-baseline.md` 或 `planning/*` 做定点局部读取；默认不得整读
+4. `chapters_info.tsv` 缺失时按流程创建
+5. 本 skill 不定义 review JSON schema；字段定义以 `chapter-review` 为准
+6. 输入文件各只读取一次；在内存中整理所有目标文件最终文本后一次性写回
 
 Fast-path 补充：
 - 归档只消费当前批准版 `versionX-review.md`；同章旧版 `versionY-review.md` 与旧 `revise` 结果默认一律忽略，不做多版 review 对照
