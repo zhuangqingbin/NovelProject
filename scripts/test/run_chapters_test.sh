@@ -275,20 +275,20 @@ run_case() {
 
   grep -Fq '`chapter-pipeline`' "$prompt1" || fail "runner prompt should target chapter-pipeline"
   grep -Fq '开始自动执行第 1 章。' "$prompt1" || fail "runner prompt should use the pipeline start sentence"
-  grep -Fq '只使用 `chapter-pipeline` 作为整章自动化入口，并把 `.codex/skills/chapter-pipeline/SKILL.md` 当作当前会话内的唯一编排规范；pipeline 参数固定：' “$prompt1” \
-    || fail “runner prompt should lock the pipeline entrypoint”
-  grep -Fq 'preset = deep-review' “$prompt1” || fail “runner prompt should fix preset”
-  grep -Fq 'from_stage = outline' “$prompt1” || fail “runner prompt should fix outline review from_stage”
-  grep -Fq 'stop_after = review' “$prompt1” || fail “runner prompt should stop after review in the first invocation”
-  grep -Fq 'auto_approve_stages = outline,draft,humanize,review' “$prompt1” || fail “runner prompt should fix first invocation approvals”
-  grep -Fq 'auto_retry_on_revise = false' “$prompt1” || fail “runner prompt should disable in-session review retries”
-  grep -Fq 'max_review_retries = 4' “$prompt1” || fail “runner prompt should fix max_review_retries”
-  grep -Fq '顶层安全：禁止再起 agent 子进程；禁止运行 `codex --help`、`codex exec --help`、`strings $(which codex)`、`find ~/.codex`、`rg ~/.codex`、`CODEX_HOME=... codex exec`；禁止调用其他模型 CLI 或再次启动新的 Codex/Claude/Gemini agent；当前这次批处理调用已经是唯一允许的顶层 Codex 进程。' “$prompt1” \
-    || fail “runner prompt should forbid nested codex and home probing”
-  grep -Fq '本 invocation 只跑到 `review` 为止：若 `review` 给出 `revise`，只落当前 `versionX-review.md` 并返回 `{“status”:”stopped”,”reason”:”review_revise”}`；若 `review` 给出 `pass`，只落当前批准版 `versionX-review.md` 并返回 `{“status”:”stopped”,”reason”:”review_pass”}`；不要在同一会话内继续写 `manuscript/chapters/chXXX.md`、`summaries/*` 或其他归档文件；不要在同一会话内自动进入下一版。' “$prompt1” \
-    || fail “runner prompt should stop at review pass or revise before summary”
-  grep -Fq '只有在缺少必需文件、canonical 产物不满足前置门禁，或按 `chapter-pipeline` 规则在当前会话内确实无法继续时，才输出失败 JSON；不要因为 review 给出 revise 就判定 failed。' “$prompt1” \
-    || fail “runner prompt should only fail for real pipeline blockers”
+  grep -Fq '只使用 `chapter-pipeline` 作为整章自动化入口，并把 `.codex/skills/chapter-pipeline/SKILL.md` 当作当前会话内的唯一编排规范；pipeline 参数固定：' "$prompt1" \
+    || fail "runner prompt should lock the pipeline entrypoint"
+  grep -Fq 'preset = deep-review' "$prompt1" || fail "runner prompt should fix preset"
+  grep -Fq 'from_stage = outline' "$prompt1" || fail "runner prompt should fix outline review from_stage"
+  grep -Fq 'stop_after = review' "$prompt1" || fail "runner prompt should stop after review in the first invocation"
+  grep -Fq 'auto_approve_stages = outline,draft,humanize,review' "$prompt1" || fail "runner prompt should fix first invocation approvals"
+  grep -Fq 'auto_retry_on_revise = false' "$prompt1" || fail "runner prompt should disable in-session review retries"
+  grep -Fq 'max_review_retries = 4' "$prompt1" || fail "runner prompt should fix max_review_retries"
+  grep -Fq '顶层安全：禁止再起 agent 子进程；禁止运行 `codex --help`、`codex exec --help`、`strings $(which codex)`、`find ~/.codex`、`rg ~/.codex`、`CODEX_HOME=... codex exec`；禁止调用其他模型 CLI 或再次启动新的 Codex/Claude/Gemini agent；当前这次批处理调用已经是唯一允许的顶层 Codex 进程。' "$prompt1" \
+    || fail "runner prompt should forbid nested codex and home probing"
+  grep -Fq '本 invocation 只跑到 `review` 为止：若 `review` 给出 `revise`，只落当前 `versionX-review.md` 并返回 `{"status":"stopped","reason":"review_revise"}`；若 `review` 给出 `pass`，只落当前批准版 `versionX-review.md` 并返回 `{"status":"stopped","reason":"review_pass"}`；不要在同一会话内继续写 `manuscript/chapters/chXXX.md`、`summaries/*` 或其他归档文件；不要在同一会话内自动进入下一版。' "$prompt1" \
+    || fail "runner prompt should stop at review pass or revise before summary"
+  grep -Fq '只有在缺少必需文件、canonical 产物不满足前置门禁，或按 `chapter-pipeline` 规则在当前会话内确实无法继续时，才输出失败 JSON；不要因为 review 给出 revise 就判定 failed。' "$prompt1" \
+    || fail "runner prompt should only fail for real pipeline blockers"
 
   grep -Fq 'from_stage = draft' "$prompt2" || fail "runner prompt should resume retries from draft"
   grep -Fq 'stop_after = review' "$prompt2" || fail "runner prompt should stop after review in retry invocations"
@@ -301,14 +301,14 @@ run_case() {
 
   grep -Fq 'from_stage = summary' "$prompt3" || fail "runner prompt should resume summary separately"
   grep -Fq 'auto_approve_stages = summary' "$prompt3" || fail "runner prompt should only auto-approve summary in the final invocation"
-  grep -Fq '这一 invocation 只从 `summary` 阶段继续。前置 `pass` review 已经存在时，直接使用现有批准版 `versionX-review.md` 归档；不要回头重跑 outline / draft / humanize / review，也不要重做评分。' “$prompt3” \
-    || fail “runner prompt should isolate summary invocation”
-  grep -Fq '批准版 `versionX-review.md` 的稳定 JSON 是本次归档的主数据源：标题、卷次、字数、评分、decision、风险计数、章节定位信息默认都从这里取；不要为了这些字段再整读共享基线或整读 `planning/` 长文件；当批准版 JSON 完整时，禁止整读 `.codex/skills/_shared/context-baseline.md`、`planning/story/outline.md`、`planning/story/master-case/`、`planning/systems/institutions/`、`planning/systems/power-system/`、`planning/core/canon.md`、`planning/characters/CAST_INDEX.md`；若必须回退，只允许按当前 `chapter_id` 或角色名做定点局部读取。' “$prompt3” \
-    || fail “runner prompt should default summary inputs to approved review JSON and forbid bulk planning reads”
-  grep -Fq '`manuscript/chapters/chXXX.md`、`summaries/*` 与 snapshot 必须先全部在内存中整理完，再用一次多文件写入批次落盘；不要拆成多次 patch / 多次写盘。' “$prompt3” \
-    || fail “runner prompt should require a single summary write batch”
-  grep -Fq '只有在缺少已批准 review、canonical 产物不满足 `summary` 前置门禁，或按 `chapter-pipeline` 规则在当前会话内确实无法继续时，才输出失败 JSON。' “$prompt3” \
-    || fail “runner prompt should only fail for real summary pipeline blockers”
+  grep -Fq '这一 invocation 只从 `summary` 阶段继续。前置 `pass` review 已经存在时，直接使用现有批准版 `versionX-review.md` 归档；不要回头重跑 outline / draft / humanize / review，也不要重做评分。' "$prompt3" \
+    || fail "runner prompt should isolate summary invocation"
+  grep -Fq '批准版 `versionX-review.md` 的稳定 JSON 是本次归档的主数据源：标题、卷次、字数、评分、decision、风险计数、章节定位信息默认都从这里取；不要为了这些字段再整读共享基线或整读 `planning/` 长文件；当批准版 JSON 完整时，禁止整读 `.codex/skills/_shared/context-baseline.md`、`planning/story/outline.md`、`planning/story/master-case/`、`planning/systems/institutions/`、`planning/systems/power-system/`、`planning/core/canon.md`、`planning/characters/CAST_INDEX.md`；若必须回退，只允许按当前 `chapter_id` 或角色名做定点局部读取。' "$prompt3" \
+    || fail "runner prompt should default summary inputs to approved review JSON and forbid bulk planning reads"
+  grep -Fq '`manuscript/chapters/chXXX.md`、`summaries/*` 与 snapshot 必须先全部在内存中整理完，再用一次多文件写入批次落盘；不要拆成多次 patch / 多次写盘。' "$prompt3" \
+    || fail "runner prompt should require a single summary write batch"
+  grep -Fq '只有在缺少已批准 review、canonical 产物不满足 `summary` 前置门禁，或按 `chapter-pipeline` 规则在当前会话内确实无法继续时，才输出失败 JSON。' "$prompt3" \
+    || fail "runner prompt should only fail for real summary pipeline blockers"
   ! grep -Fq 'stop_after = review' "$prompt3" || fail "summary invocation should not keep stop_after=review"
 
   assert_title_banner "$case_dir/run.stdout" "Batch (ch001 -> ch001)" "$expected_section_width" "$expected_divider_width"
