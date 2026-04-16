@@ -59,7 +59,7 @@ chapter-humanize ───── 只读 versionX-raw.md ────▶ 产出
 
 ### 4.2 Snapshot 文件
 
-**路径**：`manuscript/chXXX/outlines/outline_vN-context.md`
+**路径**：`manuscript/chapters/chXXX/outlines/outline_vN-context.md`
 
 **生命周期**：与 `outline_vN.md` 1:1 绑定。outline 换版（v1 → v2）时 context 跟着换版。planning/summaries 编辑后不自动失效，需用户手动重跑 outline。
 
