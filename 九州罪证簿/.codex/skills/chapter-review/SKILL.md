@@ -10,18 +10,19 @@ description: >
 
 ## 共享基准输入
 
-确认 `_shared/context-baseline.md` 共享基线是否仍可复用；失效时重读。同章内"一次整读、后续定点回查"。
+本阶段不直接读 `_shared/context-baseline.md`。planning/summaries 语境从 `outlines/outline_vN-context.md`（snapshot）获取。兼容旧章见 `## 分层读取策略`。
 
 ## 本 skill 专属输入
 
+- snapshot：`outlines/outline_vN-context.md`（planning/summaries 语境来源）
 - 评审对象：`proses/versionX-anti.md`
-- 本章最新 `outline_vN.md`（优先于总大纲做章节定位）
+- 本章批准版 `outlines/outline_vN.md`（章节级功能定位）
 - 上一章定稿末尾 500-800 字（仅核衔接；不读全文、不 `rg`/`sed`/`cat` 扫描）
 - 不读其他章节的 review/评审附录/评分 JSON；只有用户要求历史对照时才补读
 
 ## 输入流程
 
-1. 确认共享基线可复用；命中重读条件时重新执行
+1. 读取 `outlines/outline_vN-context.md`（snapshot）。snapshot 缺失时走兼容探测（见 `## 分层读取策略`）
 2. 读取专属输入，建立评审上下文
 3. 默认输入 `versionX-anti.md`，输出 `versionX-review.md`
 4. 从路径提取 `chapter_id`、`draft_version`、卷/章号
@@ -52,32 +53,37 @@ description: >
 ## 分层读取策略
 
 ### 1. 必读层
-- `_shared/context-baseline.md` 及其共享读取规则
-- 专属输入：评审正文、本章大纲、上一章尾段
+
+- `outlines/outline_vN-context.md`（snapshot）——包含 planning/summaries 全部本章语境
+- `proses/versionX-anti.md`（评审对象）
+- `outlines/outline_vN.md`（章节级功能定位）
+- 上一章定稿末尾 500-800 字
 
 ### 2. 章节定位层
 
 评分前必须锚定：所在卷、章号、outline 预定功能、上一章末态、本章预期推进。
 
 - 本章 `outline_vN.md` 负责章节级功能、场景与章尾钩子的直接定位
-- `planning/story/outline.md` 整读一次（瘦索引，约 100 行），用于定位卷号与七卷结构；当前卷卷级概述从 `planning/story/outline_volumes/vol<当前卷>/overview.md` 整读；当前章逐章条目从 `planning/story/outline_volumes/vol<当前卷>/chapters.md` 按"当前章 + 前后各 `2` 章"局部读取，用于校正卷内位置、邻章衔接与当前卷推进节奏
-- `planning/story/master-case/`（README 为必读基线，其余按 `planning/core/chapter-segment-map.md` 分段读取；未登记时全量回退并 warn）、`planning/core/concept.md` 只在前两层仍不足以判断本章责任时补读，不得先于前两层扩大范围
+- snapshot 头部 `volume` 字段、`source_manifest` 覆盖范围、以及 snapshot 内抄录的卷级 overview / chapters 段，用于校正卷内位置、邻章衔接与当前卷推进节奏
 
-### 3. 按需补读层
+### 3. 禁止回源
 
-- 关键角色大段戏：补读 `planning/characters/` 下对应角色卡
-- 核对州域/势力/资源：读 `planning/systems/world-bible.md`
-- 核对制度/组织/卷宗流程：读 `planning/systems/institutions/` 对应文件
-- 核对修行体系/境界/修路：读 `planning/systems/power-system/` 对应文件
+下游 3 阶段严格不回源。review 发现 snapshot 信息不足以判断时：
+
+- 在 `major_risks` 或 `minor_risks` 里记录"snapshot 覆盖不足"的具体字段 / 范围
+- **不得**读取 `planning/` 或 `summaries/` 任何原始文件
+- 不把"snapshot 读不够"升级为 hard_blocker——降级为 risk 提示用户决定是否回 outline 重拉 snapshot
 
 ### 4. 辅助层规则
-- `[待补]` 不直接算 `canon_break`；只有硬写死且与已锁事实冲突时才升级
-- `rolling-summary.md` 默认只读 `读取约定`、`前情压缩`、`近章详细`；只有本章明确需要回查旧章时，才允许按 `chapter_id` 定点读取 `归档详细`
-- `rolling-summary.md` 的章末状态可用于衔接；与正文末尾冲突时以正文为准
+
+- `[待补]` 不直接算 `canon_break`；只有 snapshot 内已抄录的硬事实与正文正面冲突时才升级
+- snapshot 内抄录的 rolling-summary 近章详细、continuity-dashboard 热区、stable-facts-dashboard 正文就是唯一可用版本；不得读这三份原文件
 - 上一章衔接不得借读其他章节评审稿替代
-- `continuity-dashboard.md` 默认只读热区；只有命中旧线索、旧角色状态、旧能力边界时，才允许定点读取冷区；评审重点是新章是否与其矛盾
-- `stable-facts-dashboard.md` 只补未接入 `planning/` 的长期约束；不覆盖 `planning/`
-- `planning/` 是唯一事实性稳定层基准；与其正面冲突一律 `hard_blocker`
+- snapshot 内抄录的 planning/ 内容是唯一事实性基准；与其正面冲突一律 `hard_blocker`
+
+### 5. 兼容探测（仅为旧章 ch001-ch005）
+
+若 `outlines/outline_vN-context.md` 不存在，回退到旧规则：按 `_shared/context-baseline.md` §一~§三 全套读取 planning 与 summaries。ch006+ 若 snapshot 缺失，视为 outline 阶段未完成，**不走 fallback**，直接要求重跑 outline。
 
 ## 职责
 
@@ -125,7 +131,7 @@ description: >
 
 1. **length_out_of_range** — `chapter-review` 统一计数后的正文主文不在本章目标区间内；默认作为 `hard_blockers` 首条输出；除非已在章节定位中明确写出放宽依据，否则不得豁免
 2. **institution_flow_error** — 三司分工、州册/总册关系、待核/落簿/封卷/焚卷流程写错；"定案=改地"的制度后果写虚
-3. **canon_break** — 与 `canon.md`/`outline.md`/`outline_volumes/`/`master-case/` 已坐实内容冲突；卷级推进/势力归属/人物定位写反；硬术语乱换（归真炁/核卷修/总册预审/总簿/总册库/州册/落簿/待核/校痕·还名·驳判·追脉·覆州·定天）；3 次以上关键术语替换可直接升 blocker
+3. **canon_break** — 与 snapshot 内抄录的 `canon.md`/`outline.md`/`outline_volumes/`/`master-case/` 段正面冲突；卷级推进/势力归属/人物定位写反；硬术语乱换（归真炁/核卷修/总册预审/总簿/总册库/州册/落簿/待核/校痕·还名·驳判·追脉·覆州·定天）；3 次以上关键术语替换可直接升 blocker。判断基础是 snapshot 内容而非原始 planning 文件；snapshot 未覆盖的字段不得凭记忆或揣测判定为 canon_break
 4. **power_system_violation** — 修路主场/六境三档/核卷修公式/破境代价/能力边界写错；宁无咎离案离卷正面碾压
 5. **breakthrough_logic_violation**（仅破境相关章节激活）— 未满足"埋感知→撬动→改写"三步或"锚点/校正/返流/代价"四条件；破境写成想明白就升级
 6. **knowledge_leak** — 角色越级知道信息；推测写成坐实；深层答案抢跑
