@@ -488,27 +488,17 @@ EOF
 
 执行规则：
 1. 本次只处理 \`$chapter\`，完成后立即停止，不要继续下一章。
-2. 只使用 \`chapter-pipeline\` 作为整章自动化入口。这里的意思是：把 \`.codex/skills/chapter-pipeline/SKILL.md\` 当作当前会话内的唯一编排规范，并在当前这次 Codex 会话里按它推进；不要把它理解成还需要再找一个 CLI、shell 脚本或再次启动 \`codex exec\` 的外部入口。
-3. pipeline 参数固定为：
+2. 只使用 \`chapter-pipeline\` 作为整章自动化入口；pipeline 参数固定：
    - \`preset = deep-review\`
    - \`from_stage = $from_stage\`
    - \`auto_approve_stages = $auto_approve_stages\`
    - \`auto_retry_on_revise = $auto_retry_on_revise\`
    - \`max_review_retries = $max_review_retries\`
-4. 若 \`chapter-pipeline\` 返回 \`status = stopped\` 或 \`failed\`，立即停止本章任务。
-5. 若 pipeline 编排需要补读阶段 skill 文档、读取既有 canonical 产物，或在当前会话内顺序完成 ${stage_sequence:-$from_stage}，这些都属于 \`chapter-pipeline\` 的内部执行，仍算遵守“只使用 \`chapter-pipeline\` 入口”。
-6. 不要为了“验证入口”做工具层自检、CLI 帮助查询、环境探查或再次启动 agent 子进程；尤其不要去读取 \`scripts/run_chapters*.sh\`、\`../scripts/run_chapters*_core.sh\` 之类 runner 脚本来推断是否需要另起进程。
-7. 禁止运行 \`codex --help\`、\`codex exec --help\`、\`strings \$(which codex)\`、\`find ~/.codex\`、\`rg ~/.codex\`、\`CODEX_HOME=... codex exec\`，也不要调用其他模型 CLI 或再次启动新的 Codex/Claude/Gemini agent；当前这次批处理调用已经是唯一允许的顶层 Codex 进程。
-8. 这一 invocation 只从 \`summary\` 阶段继续。前置 \`pass\` review 已经存在时，直接使用现有批准版 \`versionX-review.md\` 归档；不要回头重跑 outline / draft / humanize / review，也不要重做评分。
-9. 这次独立 \`summary\` invocation 的默认输入只有两类：当前批准版 \`versionX-review.md\` 与现有 \`summaries/*\`。批准版 \`versionX-review.md\` 的稳定 JSON 是本次归档的主数据源：标题、卷次、字数、评分、decision、风险计数、章节定位信息默认都从这里取。
-10. 当批准版 \`versionX-review.md\` 已存在时，不得再读取同章旧版 \`versionY-review.md\`、旧 \`revise\` 报告或历史评审附录；除非批准版缺失、损坏或关键字段缺失，否则不允许回退到旧 review 版本。
-11. \`planning/*\` 与 \`.codex/skills/_shared/context-baseline.md\` 不是这次独立 \`summary\` invocation 的默认输入。只有在批准版 \`versionX-review.md\` 缺少必要字段、现有 \`summaries/*\` 与 \`planning/\` 出现明确冲突信号，或需要补卷次 / 术语 / 制度硬边界时，才允许按当前 \`chapter_id\`、角色名或术语做定点局部读取；不得整读 \`.codex/skills/_shared/context-baseline.md\`、\`planning/outline.md\`、\`planning/master-case.md\`、\`planning/canon.md\`、\`planning/institutions.md\`、\`planning/procedure-map.md\`、\`planning/characters/CAST_INDEX.md\`。
-12. \`manuscript/chapters/chXXX.md\`、\`summaries/*\` 与 snapshot 必须先全部在内存中整理完，再用一次多文件写入批次落盘；优先一次多文件 \`apply_patch\` 或一次批量写入脚本。不要拆成多次 patch / 多次写盘。
-13. 若 \`apply_patch\` 或其他 canonical 写入校验失败，只允许重读目标文件并定点重试一次；不要扩散成整组摘要文件重写。
-14. 一旦这唯一一次写入批次成功，且 \`summary\` 已满足完成门禁并且顶层 JSON 已可确定为 \`completed\`，立刻停止；不要继续做同文件重复审计、重复统计或“再确认一遍”式自检。
-15. 只有在缺少已批准 review、canonical 产物不满足 \`summary\` 前置门禁，或按 \`chapter-pipeline\` 规则在当前会话内确实无法继续时，才输出失败 JSON。
-16. 不要主动读取未来章节内容，不要沿用其他章节的临时记忆、评审意见或草稿措辞。
-17. 顶层 \`skills\` 必须填写本次 invocation 实际调用到的 skill，按实际调用顺序列出；至少包含 \`chapter-pipeline\`，并补上本次真正执行到的 \`chapter-summary\` 或其他 stage skill。不要再写死成固定数组。
+3. 顶层安全：禁止再起 agent 子进程；禁止 CLI 自检（\`codex --help\` / \`strings \$(which codex)\` / \`find ~/.codex\` / \`CODEX_HOME=... codex exec\` / 其他模型 CLI）；当前这次批处理调用已经是唯一允许的顶层 Codex 进程。
+4. 这一 invocation 只从 \`summary\` 阶段继续。前置 \`pass\` review 已经存在时，直接使用现有批准版 \`versionX-review.md\` 归档；不要回头重跑 outline / draft / humanize / review，也不要重做评分。
+5. 批准版 \`versionX-review.md\` 的稳定 JSON 是本次归档的主数据源：标题、卷次、字数、评分、decision、风险计数、章节定位信息默认都从这里取；不要为了这些字段再整读共享基线或整读 \`planning/\` 长文件；当批准版 JSON 完整时，禁止整读 \`.codex/skills/_shared/context-baseline.md\`、\`planning/story/outline.md\`、\`planning/story/master-case/\`、\`planning/systems/institutions/\`、\`planning/systems/power-system/\`、\`planning/core/canon.md\`、\`planning/characters/CAST_INDEX.md\`；若必须回退，只允许按当前 \`chapter_id\` 或角色名做定点局部读取。
+6. \`manuscript/chapters/chXXX.md\`、\`summaries/*\` 与 snapshot 必须先全部在内存中整理完，再用一次多文件写入批次落盘；不要拆成多次 patch / 多次写盘。
+7. 只有在缺少已批准 review、canonical 产物不满足 \`summary\` 前置门禁，或按 \`chapter-pipeline\` 规则在当前会话内确实无法继续时，才输出失败 JSON。
 
 最终只输出一行 JSON, 不要输出额外解释:
 {"chapter":"$chapter","status":"completed|stopped|failed","rounds":1,"skills":$expected_skills_json,"reason":"null or stop/fail reason"}
