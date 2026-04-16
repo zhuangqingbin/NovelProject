@@ -993,13 +993,13 @@ git commit -m "feat(jiuzhou/planning): add chapter-segment-map.md as per-chapter
 - `planning/core/chapter-segment-map.md`（作为 planning 读取配置，每章先读对应行以决定上述三个目录读什么；不存在对应行时触发全量回退）
 ```
 
-- [ ] **Step 2: 更新 §三 读取规则，追加 14、15 条**
+- [ ] **Step 2: 更新 §三 读取规则，追加 16、17 条**
 
-在 §三 当前最末条（Task 4 Step 6 已加第 13 条"不读未来章节"）之后追加：
+在 §三 当前最末条（Task 4 Step 6 已加第 15 条"不读未来章节"；Task 2 fix 额外加了第 13、14 条）之后追加：
 
 ```markdown
-14. `master-case/`、`institutions/`、`power-system/` 为**分段目录**，默认只读当前章在 `planning/core/chapter-segment-map.md` 中登记的文件；各目录的 `README.md` 为必读基线。
-15. `chapter-segment-map.md` 中未登记当前 `ch_id` 时，退化为全量读对应目录下全部文件（兜底），但必须在人读版结论或产物的 warn 字段输出：`chXXX 未登记在 chapter-segment-map，本次全量回退读 planning/{master-case,institutions,power-system}`；该警告不影响 decision，但用户看到后应回填 map 条目。
+16. `master-case/`、`institutions/`、`power-system/` 为**分段目录**，默认只读当前章在 `planning/core/chapter-segment-map.md` 中登记的文件；各目录的 `README.md` 为必读基线。
+17. `chapter-segment-map.md` 中未登记当前 `ch_id` 时，退化为全量读对应目录下全部文件（兜底），但必须在人读版结论或产物的 warn 字段输出：`chXXX 未登记在 chapter-segment-map，本次全量回退读 planning/{master-case,institutions,power-system}`；该警告不影响 decision，但用户看到后应回填 map 条目。
 ```
 
 - [ ] **Step 3: 同步更新 §三 第 3、4 条（原引用 `master-case.md`/`institutions.md`/`power-system.md` 单文件路径）**
@@ -1043,11 +1043,11 @@ rg -n 'master-case\.md|institutions\.md|power-system\.md' \
 rg -n 'chapter-segment-map|master-case/|institutions/|power-system/' \
   九州罪证簿/.codex/skills/_shared/context-baseline.md
 
-# §三 第 14、15 条在场
-rg -n '^14\. |^15\. ' 九州罪证簿/.codex/skills/_shared/context-baseline.md
+# §三 第 16、17 条在场
+rg -n '^16\. |^17\. ' 九州罪证簿/.codex/skills/_shared/context-baseline.md
 ```
 
-Expected: 第 1 条输出 "OK: all single-file refs replaced"；第 2 条至少 4 条匹配；第 3 条 2 条匹配（14 和 15）。
+Expected: 第 1 条输出 "OK: all single-file refs replaced"；第 2 条至少 4 条匹配；第 3 条 2 条匹配（16 和 17）。
 
 - [ ] **Step 5: Commit**
 
