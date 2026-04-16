@@ -6,109 +6,49 @@ description: >
 
 # 章节统一评审
 
-> 仅负责评审：读取 `versionX-anti.md`，输出 `versionX-review.md`，不改写 raw、anti、定稿或 summaries。
+> 读取 `versionX-anti.md`，输出 `versionX-review.md`（评审报告 + JSON）。不改写 raw、anti、定稿或 summaries。
 
-## 共享基准输入
+## 输入
 
-本阶段不直接读 `_shared/context-baseline.md`。planning/summaries 语境从 `outlines/outline_vN-context.md`（snapshot）获取。兼容旧章见 `## 分层读取策略`。
-
-## 本 skill 专属输入
-
-- snapshot：`outlines/outline_vN-context.md`（planning/summaries 语境来源）
+- snapshot：`outlines/outline_vN-context.md`（planning/summaries 语境唯一来源；结构见 `chapter-outline/read-protocol.md` §四）
 - 评审对象：`proses/versionX-anti.md`
-- 本章批准版 `outlines/outline_vN.md`（章节级功能定位）
-- 上一章定稿末尾 500-800 字（仅核衔接；不读全文、不 `rg`/`sed`/`cat` 扫描）
-- 不读其他章节的 review/评审附录/评分 JSON；只有用户要求历史对照时才补读
+- 章节级功能定位：本章批准版 `outlines/outline_vN.md`
+- 上一章定稿末尾 500-800 字（仅核衔接；不读前章全文；不做全文 `rg`/`sed`/`cat`）
+- （version2+）同章上一轮 `versionX-review.md`（生成 `上一版变化` 与 `previous_review_delta`，不得写成"无上一版可对照"）
+- 通则与执行硬数字见 `_shared/guardrails.md`；红线见 `CLAUDE.md` §一~§七
 
-## 输入流程
+**不读**：`planning/*`、`summaries/*`、其他章节 review/附录/评分 JSON。snapshot 覆盖不足时记入 `major_risks`/`minor_risks` 的"snapshot 覆盖不足"字段，不回源，不升级为 hard_blocker（降级为 risk 让用户决定是否重拉 snapshot）。snapshot 缺失视为 outline 阶段未完成，报错要求重跑 outline；本阶段不回源 planning/summaries。
 
-1. 读取 `outlines/outline_vN-context.md`（snapshot）。snapshot 缺失时走兼容探测（见 `## 分层读取策略`）
-2. 读取专属输入，建立评审上下文
-3. 默认输入 `versionX-anti.md`，输出 `versionX-review.md`
-4. 从路径提取 `chapter_id`、`draft_version`、卷/章号
-5. 若输出文件已存在（含旧骨架遗留的 anti 正文 + 评审附录），整份覆盖为新骨架内容：评审报告 + JSON，不保留旧正文
-6. 默认阈值 86
-7. 若当前评审的是同章 `version2+`，必须读取同章上一轮 `versionX-review.md`，用于生成本轮 `上一版变化` 与 `previous_review_delta`；不得省略成"无上一版可对照"
+**辅助层规则**：
+- `[待补]` 不直接算 `canon_break`；仅 snapshot 内抄录的硬事实与正文正面冲突才升级
+- snapshot 内抄录的 rolling-summary 近章详细 / continuity-dashboard 热区 / stable-facts-dashboard 正文为唯一可用版本；不读这三份原文件
+- 上一章衔接不得借读其他章节评审稿
+- snapshot 内抄录 planning 内容是唯一事实性基准；正面冲突一律 `hard_blocker`
 
-同章复用：连续评审轮次默认复用已读上下文；命中重读条件时才重新执行。
+## 输出规则
 
-## 版本冻结与评审边界
+1. 从路径提取 `chapter_id`、`draft_version`、卷/章号；识别正文本体
+2. 读取 snapshot；snapshot 缺失即报错；同章连续轮次复用已读上下文
+3. 读取 anti + outline_vN + 上一章尾段
+4. 若 `versionX-review.md` 已存在，整份覆盖
+5. 若当前是 `version2+`：读取同章上一轮 `versionX-review.md`，填充 `上一版变化` 与 `previous_review_delta`
+6. 锚定章节位置（卷、chapter_id、draft_version、outline 预定功能、上一章末态、场景类型、是否卷首/卷尾/破境章）
+7. 识别功能类型与场景类型
+8. 找 hard_blockers
+9. 整理 major_risks 和 minor_risks
+10. 多维评分
+11. 给出 decision
+12. 报告 + JSON 在内存中整理完整后一次写入 `versionX-review.md`；不先写半份再补丁
+13. 写入成功且 `decision` 确定后立刻结束 invocation；不得再对当前版或旧版做 `tail`/`sed`/`cat`/回读/历史 JSON 回放
+14. 结论为 `revise` 时修改落到 `versionX+1`
 
-- 只以 `versionX-anti.md` 正文本体为评审对象
-- `versionX-raw.md` 为上游冻结产物，不属评审输入，不以其 diff 为默认输入
-- 输出 `versionX-review.md` 只含评审报告 + Machine Readable JSON 块，**不再 append anti 正文**；anti.md 独立保留作为正文冻结版
-- 下游 `chapter-summary` 将 `versionX-anti.md` 作为正文来源、`versionX-review.md` 作为评分与 metadata 来源，分别读取
-- 不改写 raw、anti、正文定稿或 summaries
-- 结论为 `revise` 时修改落到下一轮 `versionX+1`
+## 评分体系
 
-## Canonical 写入纪律
-
-通则见 `_shared/guardrails.md`。补充：
-- `versionX-review.md` 为本阶段唯一 canonical 输出；内容只包含评审报告 + JSON，不再 append anti 正文
-- 评审前在内存中整理完整报告与 JSON，一次性写入；不先写半份再补丁
-- 报告结构/分数/JSON 不确定时继续在内存中修整，不对 review 文件多次试写
-- 有正文层问题则开启下一版
-- 当前 `versionX-review.md` 一旦写入成功且 `decision` 已确定，必须立刻结束当前 invocation；不得再对当前版或旧版 `versionY-review.md` 做 `tail`、`sed`、`cat`、整文件回读、报告抽样或历史 machine-readable JSON 回放
-
-## 分层读取策略
-
-### 1. 必读层
-
-- `outlines/outline_vN-context.md`（snapshot）——包含 planning/summaries 全部本章语境
-- `proses/versionX-anti.md`（评审对象）
-- `outlines/outline_vN.md`（章节级功能定位）
-- 上一章定稿末尾 500-800 字
-
-### 2. 章节定位层
-
-评分前必须锚定：所在卷、章号、outline 预定功能、上一章末态、本章预期推进。
-
-- 本章 `outline_vN.md` 负责章节级功能、场景与章尾钩子的直接定位
-- snapshot 头部 `volume` 字段、`source_manifest` 覆盖范围、以及 snapshot 内抄录的卷级 overview / chapters 段，用于校正卷内位置、邻章衔接与当前卷推进节奏
-
-### 3. 禁止回源
-
-下游 3 阶段严格不回源。review 发现 snapshot 信息不足以判断时：
-
-- 在 `major_risks` 或 `minor_risks` 里记录"snapshot 覆盖不足"的具体字段 / 范围
-- **不得**读取 `planning/` 或 `summaries/` 任何原始文件
-- 不把"snapshot 读不够"升级为 hard_blocker——降级为 risk 提示用户决定是否回 outline 重拉 snapshot
-
-### 4. 辅助层规则
-
-- `[待补]` 不直接算 `canon_break`；只有 snapshot 内已抄录的硬事实与正文正面冲突时才升级
-- snapshot 内抄录的 rolling-summary 近章详细、continuity-dashboard 热区、stable-facts-dashboard 正文就是唯一可用版本；不得读这三份原文件
-- 上一章衔接不得借读其他章节评审稿替代
-- snapshot 内抄录的 planning/ 内容是唯一事实性基准；与其正面冲突一律 `hard_blocker`
-
-### 5. 兼容探测（仅为旧章 ch001-ch005）
-
-若 `outlines/outline_vN-context.md` 不存在，回退到旧规则：按 `_shared/context-baseline.md` §一~§三 全套读取 planning 与 summaries。ch006+ 若 snapshot 缺失，视为 outline 阶段未完成，**不走 fallback**，直接要求重跑 outline。
-
-## 职责
-
-统一评审 + 风险分级 + 文章分 + 定稿判定 + 修改优先级。一致性是评审核心部分。整份写入 `versionX-review.md`（评审报告 + JSON，不含 anti 正文）。
-
-## 评审顺序
-
-1. 识别正文本体，准备覆盖旧评审稿（若存在）
-2. 按分层策略读取上下文
-3. 锚定章节位置与预期推进
-4. 识别功能类型与场景类型
-5. 找 hard_blockers
-6. 整理 major_risks 和 minor_risks
-7. 多维评分
-8. 给出 decision
-9. 输出报告与 JSON
-10. 一次写入，立刻结束当前评审；停止对当前 review 的进一步试写、回读与历史回放
-
-## 章节定位与功能豁免
-
-每次评审先声明：卷、chapter_id、draft_version、outline 预定功能、上一章末态、场景类型、是否卷首/卷尾/破境章。
+### 章节定位与功能豁免
 
 常见功能类型：破境章 / 卷首衔接章 / 卷尾逼问章 / 听证程序博弈章 / 战斗章 / 暗线暗场章 / 过渡章
 
-原则：锚点评分打"在该功能下完成得如何"，不强求面面俱到。但以下永不豁免：制度链准确度、正典一致性、知识边界、角色不失真、术语不乱换。
+原则：锚点评分打"在该功能下完成得如何"，不强求面面俱到。以下永不豁免：制度链准确度、正典一致性、知识边界、角色不失真、术语不乱换。
 
 功能豁免只影响期望重心，不影响底线：
 - 破境章可放松办案热闹度，不放松破境逻辑
@@ -116,22 +56,19 @@ description: >
 - 听证章可放松战斗写法，不放松程序绞杀感与对话质量
 - 暗线章可放松明面推进，不放松知识状态控制和长线价值
 
-## 正文长度裁决
+### 正文长度裁决
 
-- `chapter-review` 是正文主文长度的唯一正式计数阶段。
-- 计数对象固定为 `versionX-anti.md` 的正文本体，口径与 `metadata.body_word_count` 完全一致：先去掉所有换行，再按 Unicode 字符计数；同时去掉标题行，不含评审报告、分隔线、附录、说明文字。
-- `metadata.body_word_count` 必须按 UTF-8 文本的 Unicode 字符数统计，先去掉所有换行；不计标题行，不把字节数当字数；禁止使用 `awk length()`、`wc -c` 等按字节口径统计中文正文。
-- 默认目标区间继承本书章节硬规则；若本章最新 `outline_vN.md` 明确写了不同的预估字数或放宽依据，以该大纲为准。
-- 只要 `metadata.body_word_count` 不在本章目标区间内，默认记为 `length_out_of_range`，并作为 `hard_blockers` 的首条输出。
-- `length_out_of_range` 不参与文章分换算，但会直接阻断过稿；除非本章已有明确放宽依据，否则命中后 `decision` 只能是 `revise`。
+- `chapter-review` 是正文主文长度的唯一正式计数阶段
+- 计数对象：`versionX-anti.md` 正文本体，口径与 `metadata.body_word_count` 一致：去所有换行 + 去标题行，按 Unicode 字符计数；不含评审报告/分隔线/附录/说明文字
+- `body_word_count` 按 UTF-8 文本 Unicode 字符数统计；禁止 `awk length()`、`wc -c` 等字节口径
+- 目标区间继承本书章节硬规则（见 `_shared/guardrails.md`）；本章最新 `outline_vN.md` 明确写了不同预估字数或放宽依据时以大纲为准
+- 不在区间时记 `length_out_of_range` 作为 `hard_blockers` 首条；不参与文章分换算，但直接阻断过稿；无明确放宽依据时 `decision` 只能是 `revise`
 
-## Hard Blockers
+### Hard Blockers（9 条，任一命中即不可定稿）
 
-本书 hard_blockers 共 9 条，任一命中即不可定稿：
-
-1. **length_out_of_range** — `chapter-review` 统一计数后的正文主文不在本章目标区间内；默认作为 `hard_blockers` 首条输出；除非已在章节定位中明确写出放宽依据，否则不得豁免
-2. **institution_flow_error** — 三司分工、州册/总册关系、待核/落簿/封卷/焚卷流程写错；"定案=改地"的制度后果写虚
-3. **canon_break** — 与 snapshot 内抄录的 `canon.md`/`outline.md`/`outline_volumes/`/`master-case/` 段正面冲突；卷级推进/势力归属/人物定位写反；硬术语乱换（归真炁/核卷修/总册预审/总簿/总册库/州册/落簿/待核/校痕·还名·驳判·追脉·覆州·定天）；3 次以上关键术语替换可直接升 blocker。判断基础是 snapshot 内容而非原始 planning 文件；snapshot 未覆盖的字段不得凭记忆或揣测判定为 canon_break
+1. **length_out_of_range** — 正文主文不在本章目标区间；默认首条；无放宽依据不得豁免
+2. **institution_flow_error** — 三司分工、州册/总册关系、待核/落簿/封卷/焚卷流程写错；"定案=改地"后果写虚
+3. **canon_break** — 与 snapshot 内抄录的 `canon.md`/`outline.md`/`outline_volumes/`/`master-case/` 正面冲突；卷级推进/势力归属/人物定位写反；硬术语乱换（归真炁/核卷修/总册预审/总簿/总册库/州册/落簿/待核/校痕·还名·驳判·追脉·覆州·定天）；3 次以上关键术语替换可直接升 blocker。判断基于 snapshot 内容而非原始 planning；snapshot 未覆盖字段不得凭记忆判定
 4. **power_system_violation** — 修路主场/六境三档/核卷修公式/破境代价/能力边界写错；宁无咎离案离卷正面碾压
 5. **breakthrough_logic_violation**（仅破境相关章节激活）— 未满足"埋感知→撬动→改写"三步或"锚点/校正/返流/代价"四条件；破境写成想明白就升级
 6. **knowledge_leak** — 角色越级知道信息；推测写成坐实；深层答案抢跑
@@ -141,146 +78,63 @@ description: >
 
 规则：`hard_blockers > 0` 时 decision 只能是 `revise`；分数仍正常计算。
 
-## Blocker 与评分维度绑定
+### Blocker 与评分维度绑定
 
-- 只对语义直接对应的 `hard_blockers` 设置强制维度上限；其他维度如有独立证据，仍可正常下调，但不得仅因 blocker 命中而自动连坐降分
-- `length_out_of_range` 仍主要作为门禁 blocker，不强绑评分维度上限
+只对语义直接对应的 blocker 设维度上限；其他维度有独立证据仍可正常下调，但不得仅因 blocker 命中自动连坐降分。`length_out_of_range` 仅作门禁，不强绑维度。
 
-### 映射与上限
+| Blocker | 绑定维度 | 锚点上限 |
+|---|---|---|
+| `institution_flow_error` / `canon_break` | 制度链与正典一致性 | 2.5/5 |
+| `power_system_violation` / `breakthrough_logic_violation` | 修行体系与能力边界 | 2.5/5 |
+| `knowledge_leak` | 知识状态与信息揭示控制 | 2.5/5 |
+| `character_break` | 角色声音与关系逻辑 | 2.5/5 |
 
-- `institution_flow_error`、`canon_break`
-  - 对应维度：`制度链与正典一致性`
-  - 命中时该维度锚点评分不得高于 `2.5 / 5`
+### 多维评分
 
-- `power_system_violation`、`breakthrough_logic_violation`
-  - 对应维度：`修行体系与能力边界`
-  - 命中时该维度锚点评分不得高于 `2.5 / 5`
-
-- `knowledge_leak`
-  - 对应维度：`知识状态与信息揭示控制`
-  - 命中时该维度锚点评分不得高于 `2.5 / 5`
-
-- `character_break`
-  - 对应维度：`角色声音与关系逻辑`
-  - 命中时该维度锚点评分不得高于 `2.5 / 5`
-
-## 多维评分
-
-锚点 0-5（步长 0.5），换算：`weighted_score = round(anchor_score / 5 * weight)`
-
+锚点 0-5（步长 0.5），`weighted_score = round(anchor_score / 5 * weight)`。
 锚点定义：5=几乎不需改 / 4=轻微毛边 / 3=需定向修改 / 2=明显发虚 / 1=大面积失手 / 0=基本失效
 
-### 评分维度
-
-9 个维度，权重合计 100。命中上节已绑定的 `hard_blockers` 时，对应评分维度锚点评分不得高于上节规定上限。
+9 个维度（权重合计 100）：
 
 | 维度键名 | 中文名称 | 权重 | 说明 |
 | --- | --- | --- | --- |
-| `institution_and_canon_consistency` | 制度链与正典一致性 | 18 | 三司/州册/总册等是否写准；制度压迫是否成立；与 planning 是否一致 |
-| `power_system_and_boundary` | 修行体系与能力边界 | 13 | 核卷修公式是否守住；五条修路是否写准；升级是否绑死案件；配角修路有无可感知变化；破境是否有充足证据 |
-| `knowledge_state_and_reveal_control` | 知识状态与信息揭示控制 | 13 | 是否越级；揭示量是否合适；公开/证据/推断/深层是否分清 |
-| `character_voice_and_relationship_logic` | 角色声音与关系逻辑 | 14 | 人物是否仍是自己；关系推进是否顺当前张力方向；是否保留"结果派"与"证据派"互校 |
-| `casefeel_and_substantive_progress` | 案感与实质推进 | 10 | 是否真在办案/核卷/追证；是否完成有效推进；是否完成 outline 核心任务 |
-| `chapter_structure_and_hook` | 章节结构与钩子 | 8 | 开场是否抓人；中段是否清晰；章尾钩子是否有效 |
-| `longline_and_dossier_progress` | 长线推进与卷宗状态价值 | 10 | 是否推进贯穿线；是否推进证据/卷宗/立场线；对总母案有无实质价值 |
-| `pacing_and_growth_signal` | 节奏与成长感知 | 6 | "主线可深，单章体感必须快"；有无可感知成长；配角高光是否伴随状态推进 |
-| `language_and_genre_fit` | 语言质感与类型贴合 | 8 | 是否保住诡案/制度/压迫感；有无 AI 腔/套话；四类场景写法是否匹配（案场=具体证物推理拆步骤；卷场=规则博弈对话短硬；战场=碰撞声音身体反馈不同修路不同主场；暗场=紧张试探每句带风险） |
+| `institution_and_canon_consistency` | 制度链与正典一致性 | 18 | 三司/州册/总册是否写准；制度压迫成立；与 planning 一致 |
+| `power_system_and_boundary` | 修行体系与能力边界 | 13 | 核卷修公式；五条修路；升级绑死案件；配角修路可感知变化；破境证据 |
+| `knowledge_state_and_reveal_control` | 知识状态与信息揭示控制 | 13 | 是否越级；揭示量；公开/证据/推断/深层分清 |
+| `character_voice_and_relationship_logic` | 角色声音与关系逻辑 | 14 | 人物不失真；关系顺张力；"结果派"与"证据派"互校 |
+| `casefeel_and_substantive_progress` | 案感与实质推进 | 10 | 真在办案/核卷/追证；完成 outline 核心任务 |
+| `chapter_structure_and_hook` | 章节结构与钩子 | 8 | 开场抓人；中段清晰；章尾钩子有效 |
+| `longline_and_dossier_progress` | 长线推进与卷宗状态价值 | 10 | 推进贯穿线；推进证据/卷宗/立场线；对总母案有实质价值 |
+| `pacing_and_growth_signal` | 节奏与成长感知 | 6 | 单章体感快；可感知成长；配角高光伴随状态推进 |
+| `language_and_genre_fit` | 语言质感与类型贴合 | 8 | 诡案/制度/压迫感；无 AI 腔；四类场景写法匹配 |
 
-权重合计：18+13+13+14+10+8+10+6+8 = **100**。
+本书专属 metadata：`metadata.breakthrough_chapter`（bool，可选）— 破境或摸境章节标记
 
-### 书专属 metadata 字段
+### 判定规则
 
-- `metadata.breakthrough_chapter`（bool，可选）— 破境或摸境章节标记
-
-## 判定规则
-
-默认阈值 86。通过条件须全部满足：
+默认阈值 **86**。通过须全部满足：
 
 1. hard_blockers = 0
-2. article_score >= 86
-3. 制度链与正典一致性 >= 15/18
-4. 修行体系与能力边界 >= 10/13
-5. 知识状态与信息揭示控制 >= 10/13
-6. 角色声音与关系逻辑 >= 11/14
-7. 案感与实质推进 >= 7/10
+2. article_score ≥ 86
+3. 制度链与正典一致性 ≥ 15/18
+4. 修行体系与能力边界 ≥ 10/13
+5. 知识状态与信息揭示控制 ≥ 10/13
+6. 角色声音与关系逻辑 ≥ 11/14
+7. 案感与实质推进 ≥ 7/10
 
-章节结构/长线推进/节奏允许因功能定位一档浮动，但须明确解释。卷首/卷尾/破境/公开听证章从严。
+章节结构/长线推进/节奏允许因功能定位一档浮动，须明确解释。卷首/卷尾/破境/公开听证章从严。
 
-结果标签：`pass`（可定稿）/ `revise`（按建议继续改）
-
-风险分级：
-- `hard_blockers` — 阻断定稿
-- `major_risks` — 明显拉低质量（例：`supporting_path_static` 配角修路只作静态展示）
-- `minor_risks` — 可后修毛边
+结果：`pass` / `revise`
+风险分级：`hard_blockers`（阻断）/ `major_risks`（明显拉低）/ `minor_risks`（可后修毛边）
 
 ### 校准约束
 
-- v1 粗稿通常不应轻易 82+；v2 修订稿通常不应轻易 88+；90+ 只留给几乎可定稿的章节
+- v1 粗稿通常不应轻易 82+；v2 修订稿通常不应轻易 88+；90+ 只留给几乎可定稿章节
 - 两个以上 major_risks 时不建议 90+
-- 上一版核心 top_actions 未修时分数不虚高
+- 上一版 top_actions 未修时分数不虚高
 - 不让语言分掩盖制度链/术语/知识边界/破境逻辑硬伤
 
-## 输出格式
-
-整份写入 `versionX-review.md`（不再 append 到其他文件末尾，不再含 anti 正文）：
-
-```markdown
-# 章节评审报告
-
-（短版人读结论 — 六区块：章节定位 → 上一版变化 → 一致性与风险 → 评分与过稿判定 → 优先修改建议 → Machine Readable）
-```
-
-先输出短版人读结论，再输出固定键名 JSON 块。整文件结构稳定、便于 `chapter-summary` 直接整读。
-
-### 人读版压缩规则
-
-- 只保留影响"是否过稿/下一步怎么改"的信息
-- 六个区块必须按固定顺序输出：`章节定位` → `上一版变化` → `一致性与风险` → `评分与过稿判定` → `优先修改建议` → `Machine Readable`
-- `章节定位` 4-7 行；`上一版变化` 3 行内（无上一版固定写 `无上一版可对照`）
-- `Hard Blockers` 最多 2 条、`Major Risks` / `Minor Risks` 各最多 3 条，只保留最高优先级
-- 风险条目固定写法：`code | evidence | impact | fix`
-- `优先修改建议` 最多 3 条，且必须与 JSON 的 `top_actions` 保持一致
-- 分项得分表保留；被截短时 JSON 中 `hard_blockers_total` / `major_risks_total` / `minor_risks_total` 必须保留真实总数
-
-### 人读版结构
-
-前五个区块是人读版结论；`Machine Readable` 是固定的尾部 JSON 块。
-
-**章节定位**
-必须包含：卷、chapter_id、draft_version、outline 预定功能、上一章末态、场景类型、是否卷首/卷尾/破境章
-
-**上一版变化**
-只允许：已修 / 未修 / 新增；无上一版时固定写 `无上一版可对照`
-- 若当前是 `version2+`，则这里必须对照同章上一轮 `versionX-review.md` 的中文评审正文、问题清单与 `top_actions` 填写，不得写成 `无上一版可对照`
-
-**一致性与风险**
-固定拆成：`Hard Blockers` / `Major Risks` / `Minor Risks`
-每条风险都必须使用：`code | evidence | impact | fix`
-
-**评分与过稿判定**
-必须包含：正文字数、文章分、定稿判定、阈值、各级风险总数、分项得分表
-若字数超区间，必须明确显示 `length_out_of_range`
-
-**优先修改建议**
-最多 3 条；内容必须与 `top_actions` 一致
-
-### Machine Readable
-
-先输出短版人读结论（前五区块），最后输出 JSON 块；JSON 结构、字段定义、口径与示例统一见 `_shared/review-schema.md`。本 skill 只按该文件产出，不重定义。
-
-JSON 块外层形式固定为：
-
-```json
-{
-  "schema_version": 4,
-  "skill": "chapter-review",
-  ...
-}
-```
-
-（字段细节不在本文件重复，见 `_shared/review-schema.md`。）
-
-## 评分原则
+### 评分原则
 
 - 不让语言分掩盖制度链硬伤
 - 不让修行爽点掩盖证链空心
@@ -288,3 +142,30 @@ JSON 块外层形式固定为：
 - 不让单章热闹掩盖总母案掉线
 - 不让"会写气氛"替代"真写到案、卷、名、判、脉"
 - 不让破境高光掩盖体系虚化
+
+## 输出格式
+
+`versionX-review.md` 结构：先人读结论（5 区块按固定顺序），再 Machine Readable JSON。
+
+固定区块顺序：`章节定位` → `上一版变化` → `一致性与风险` → `评分与过稿判定` → `优先修改建议` → `Machine Readable`
+
+**压缩规则**：
+- 只保留影响"是否过稿/下一步怎么改"的信息
+- `章节定位` 4-7 行；`上一版变化` 3 行内（无上一版写 `无上一版可对照`；version2+ 必须对照上轮评审正文填写）
+- `Hard Blockers` 最多 2 条、`Major Risks` / `Minor Risks` 各最多 3 条
+- 风险条目写法：`code | evidence | impact | fix`
+- `优先修改建议` 最多 3 条，必须与 JSON `top_actions` 一致
+- 分项得分表保留；被截短时 JSON 的 `hard_blockers_total` / `major_risks_total` / `minor_risks_total` 必须为真实总数
+
+**各区块必含字段**：
+- 章节定位：卷 / chapter_id / draft_version / outline 预定功能 / 上一章末态 / 场景类型 / 是否卷首·卷尾·破境章
+- 一致性与风险：固定拆 `Hard Blockers` / `Major Risks` / `Minor Risks`
+- 评分与过稿判定：正文字数、文章分、定稿判定、阈值、各级风险总数、分项得分表；字数超区间必须显示 `length_out_of_range`
+
+**Machine Readable JSON** 外层固定：
+
+```json
+{ "schema_version": 4, "skill": "chapter-review", ... }
+```
+
+字段定义、口径、示例见 `_shared/review-schema.md`，不在此重复。
