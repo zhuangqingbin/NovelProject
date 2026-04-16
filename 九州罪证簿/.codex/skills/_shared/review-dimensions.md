@@ -1,7 +1,7 @@
 # Review 评分维度 — 《九州罪证簿》
 
 > 本文件定义《九州罪证簿》的完整评分维度，覆盖 review-schema-skeleton.md 中的通用基础维度。
-> `chapter-review/OVERRIDE.md` 引用本文件作为维度权威来源。
+> `chapter-review/SKILL.md` 引用本文件作为维度权威来源。
 
 ## 评分维度（满分 100 分）
 
@@ -23,6 +23,6 @@
 
 - `metadata.breakthrough_chapter`（bool，可选）— 破境或摸境章节标记
 
-## 与 chapter-review/OVERRIDE.md 的关系
+## 与 chapter-review/SKILL.md 的关系
 
-本文件只定义维度与权重；各维度的锚点评分标准、blocker 绑定上限、判定阈值与分维度最低分要求，见 `.codex/skills/chapter-review/OVERRIDE.md`。
+本文件只定义维度与权重；各维度的锚点评分标准、blocker 绑定上限、判定阈值与分维度最低分要求，见 `.codex/skills/chapter-review/SKILL.md`。

@@ -26,6 +26,21 @@ description: >
 - 默认不读取其他章节的 `versionX-review.md` 或其 `## 章节评审报告` 附录；跨章节衔接只认上一章正文尾段与共享 `summaries/`。
 - 若当前要写的是同章 `version2+`，则必须读取同章上一轮 `versionX-review.md`；该评审稿的中文评审正文是本轮改稿主输入，不得跳过。
 
+## 角色卡按需加载
+
+写正文前，先从批准版大纲的「本章出场角色」清单确认本章角色；只读取清单中角色的角色卡，不整读 `planning/characters/`。如大纲未提供该清单，回退到 `CAST_INDEX.md` 按当前章关键词筛选，仍不得全量读取。
+
+## 写作 skill 路径约定
+
+本阶段正文写作调用 `cw-prose-writing` + `writer-chendong` 两个 skill 做风格指导，遵守风格红线和禁止项。
+
+两个 skill 均只存在于工作区根 `NovelProject/.codex/skills/`，本书目录 `九州罪证簿/.codex/skills/` 下不会有同名覆盖。读取时直接使用：
+
+- `../.codex/skills/cw-prose-writing/SKILL.md`
+- `../.codex/skills/writer-chendong/SKILL.md`
+
+不得先尝试 `.codex/skills/writer-chendong/SKILL.md`（书级）再回退到工作区根；书级路径不存在，多试一次是确定性失败的 exec，浪费 token。
+
 ## 默认读取范围
 
 - 本章批准版 `outline_vN.md`
