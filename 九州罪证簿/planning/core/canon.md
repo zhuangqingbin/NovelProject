@@ -110,7 +110,7 @@
 - 慈幼司名义收养孤幼，实则掌握未生名册、夭折转录簿等隐秘命册权力。
 - 城隍夜库不能正式落簿、不能正式改判、不能独立焚卷、不能替代总簿。
 
-详见 `planning/systems/institutions.md`。
+详见 `planning/systems/institutions/`。
 
 ---
 
@@ -161,7 +161,7 @@
 - 卷六处理州 -> 化神
 - 终卷处理天 -> 合道
 
-详见 `planning/systems/power-system.md`。
+详见 `planning/systems/power-system/`。
 
 ---
 
@@ -192,7 +192,7 @@
 | 毁卷重开派 | 孟停声 | 砸旧盘重来，不惜先乱一次 |
 | 重定天规派 | 宁无咎 | 重写"谁有资格把人写成妖"的定义 |
 
-详见 `planning/story/master-case.md`。
+详见 `planning/story/master-case/`。
 
 ---
 

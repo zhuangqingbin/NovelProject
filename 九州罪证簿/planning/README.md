@@ -44,7 +44,7 @@
 - 推导过程
 - 大段剧情说明
 
-### 3. `systems/institutions.md`
+### 3. `systems/institutions/`
 负责：
 - 三司与焚卷台
 - 州册 / 总簿 / 总册库 / 城隍夜库
@@ -55,7 +55,7 @@
 - 修行升级细节
 - 卷级剧情安排
 
-### 4. `systems/power-system.md`
+### 4. `systems/power-system/`
 负责：
 - 六层现实与六大境界
 - 五条修路
@@ -76,7 +76,7 @@
 - 具体章节推进
 - 具体角色动态状态
 
-### 6. `story/master-case.md`
+### 6. `story/master-case/`
 负责：
 - 总母案
 - 四条贯穿线
@@ -95,7 +95,7 @@
 
 不负责：
 - 重复解释制度和修行原理
-- 替代 `story/master-case.md` 做总案说明
+- 替代 `story/master-case/` 做总案说明
 
 ### 8. `characters/`
 负责：
@@ -113,23 +113,23 @@
 
 ### 写新章节前
 1. `core/concept.md`
-2. `story/master-case.md`
+2. `story/master-case/`
 3. `story/outline.md`
 4. `core/canon.md`
-5. 按需补读 `systems/institutions.md` / `systems/power-system.md` / `systems/world-bible.md`
+5. 按需补读 `systems/institutions/` / `systems/power-system/` / `systems/world-bible.md`
 6. 从 `characters/CAST_INDEX.md` 进入对应角色卡
 
 ### 查制度冲突时
 1. `core/canon.md`
-2. `systems/institutions.md`
-3. `story/master-case.md`
+2. `systems/institutions/`
+3. `story/master-case/`
 
 ### 查修行冲突时
 1. `core/canon.md`
-2. `systems/power-system.md`
+2. `systems/power-system/`
 
 ### 查卷间长线时
-1. `story/master-case.md`
+1. `story/master-case/`
 2. `story/outline.md`
 3. `summaries/continuity-dashboard.md`
 
@@ -146,9 +146,9 @@
 
 下列主题只认一个主文件：
 
-- 制度流程：`systems/institutions.md`
-- 修行体系：`systems/power-system.md`
-- 总母案与四条贯穿线：`story/master-case.md`
+- 制度流程：`systems/institutions/`
+- 修行体系：`systems/power-system/`
+- 总母案与四条贯穿线：`story/master-case/`
 - 卷级 / 章级推进：`story/outline.md`
 - 已锁硬事实：`core/canon.md`
 - 角色静态设定：`characters/`

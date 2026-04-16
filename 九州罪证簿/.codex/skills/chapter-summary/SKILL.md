@@ -9,26 +9,27 @@ description: >
 
 > 维护共享连续性上下文，服务后续写作与评审；只处理定稿正文，不处理草稿。
 
-## 共享基准输入
+## 共享基线兜底
 
-确认 `_shared/context-baseline.md` 共享基线是否仍可复用；失效时重读。前序阶段已整读的 `summaries/` 与 `planning/` 可沿用；除非命中重读条件，否则只做定点回查。
+`_shared/context-baseline.md` 只保留为兜底输入，不是独立 `summary` invocation 的默认输入。默认主输入只有批准版 `versionX-review.md` 与现有 `summaries/*`；只有在批准版缺少必要字段、`summaries/*` 与 `planning/` 出现明确冲突信号，或需要补卷次 / 术语 / 制度硬边界时，才允许回退到共享基线或 `planning/*` 做定点局部读取。
 
 ## 本 skill 专属输入
 
 - 批准版评审稿：`manuscript/chapters/chXXX/proses/versionX-review.md`
-- `summaries/chapters_info.tsv`（如存在）
+- `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md`、`summaries/stable-facts-dashboard.md`、`summaries/chapters_info.tsv`（按存在情况增量读取）
 - 同章旧版 `versionY-review.md`、旧 `revise` 报告与历史评审附录默认不是输入；除非批准版缺失、损坏或关键字段缺失，否则不得回退读取
 
 ## 输入流程
 
-1. 确认共享基线可复用；命中重读条件时重新执行
-2. 读取专属输入；批准版 review 同时承担正文、标题与评分/metadata 的唯一来源
+1. 默认读取批准版 `versionX-review.md` 与现有 `summaries/*`；批准版 review 同时承担正文、标题与评分/metadata 的唯一来源
+2. 只有在批准版缺少必要字段、`summaries/*` 与 `planning/` 出现明确冲突信号，或需要补卷次 / 术语 / 制度硬边界时，才允许回退到 `_shared/context-baseline.md` 或 `planning/*` 做定点局部读取；默认不得整读
 3. `chapters_info.tsv` 缺失时按流程创建
 4. 本 skill 不定义 review JSON schema；字段定义以 `chapter-review` 为准
 5. 输入文件各只读取一次；在内存中整理所有目标文件最终文本后一次性写回
 
 Fast-path 补充：
 - 归档只消费当前批准版 `versionX-review.md`；同章旧版 `versionY-review.md` 与旧 `revise` 结果默认一律忽略，不做多版 review 对照
+- 独立 `summary` invocation 的默认输入只包括批准版 `versionX-review.md` 与现有 `summaries/*`；共享基线与 `planning/*` 只保留兜底定点回查
 
 门禁：只处理已批准且 `hard_blockers = 0` 的定稿。与 `planning/` 冲突的 blocker 未解决时立即停止。
 
@@ -181,4 +182,4 @@ ch005	河神借名	4268	宁无咎借校痕拆出河祭假案破口	第一卷·�
 - stable-facts-dashboard 只收已定稿、已过冲突检验、长期约束、未接入 planning 的事实
 - chapters_info.tsv 是轻量索引，不承载详细剧情或连续性细节
 - 长线没有新推进时不硬写"推进"
-- 术语服从 `planning/core/canon.md`、`institutions.md`、`power-system.md`
+- 术语服从 `planning/core/canon.md`、`institutions/`、`power-system/`

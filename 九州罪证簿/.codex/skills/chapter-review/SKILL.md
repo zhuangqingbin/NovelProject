@@ -59,7 +59,7 @@ description: >
 
 - 本章 `outline_vN.md` 负责章节级功能、场景与章尾钩子的直接定位
 - `planning/story/outline.md` 只读当前章条目、前后各 `2` 章条目与当前卷卷首概述段，用于校正卷内位置、邻章衔接与当前卷推进节奏
-- `master-case.md`、`concept.md` 只在前两层仍不足以判断本章责任时补读，不得先于前两层扩大范围
+- `master-case/`（README 为必读基线，其余按 `chapter-segment-map.md` 分段读取；未登记时全量回退并 warn）、`concept.md` 只在前两层仍不足以判断本章责任时补读，不得先于前两层扩大范围
 
 ### 3. 按需补读层
 - 关键角色大段戏：补读角色卡
@@ -120,7 +120,7 @@ description: >
 
 1. **length_out_of_range** — `chapter-review` 统一计数后的正文主文不在本章目标区间内；默认作为 `hard_blockers` 首条输出；除非已在章节定位中明确写出放宽依据，否则不得豁免
 2. **institution_flow_error** — 三司分工、州册/总册关系、待核/落簿/封卷/焚卷流程写错；"定案=改地"的制度后果写虚
-3. **canon_break** — 与 `canon.md`/`outline.md`/`master-case.md` 已坐实内容冲突；卷级推进/势力归属/人物定位写反；硬术语乱换（归真炁/核卷修/总册预审/总簿/总册库/州册/落簿/待核/校痕·还名·驳判·追脉·覆州·定天）；3 次以上关键术语替换可直接升 blocker
+3. **canon_break** — 与 `canon.md`/`outline.md`/`master-case/` 已坐实内容冲突；卷级推进/势力归属/人物定位写反；硬术语乱换（归真炁/核卷修/总册预审/总簿/总册库/州册/落簿/待核/校痕·还名·驳判·追脉·覆州·定天）；3 次以上关键术语替换可直接升 blocker
 4. **power_system_violation** — 修路主场/六境三档/核卷修公式/破境代价/能力边界写错；宁无咎离案离卷正面碾压
 5. **breakthrough_logic_violation**（仅破境相关章节激活）— 未满足"埋感知→撬动→改写"三步或"锚点/校正/返流/代价"四条件；破境写成想明白就升级
 6. **knowledge_leak** — 角色越级知道信息；推测写成坐实；深层答案抢跑
