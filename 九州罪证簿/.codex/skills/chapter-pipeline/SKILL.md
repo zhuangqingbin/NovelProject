@@ -77,10 +77,10 @@ init -> run_outline -> await_outline_confirm -> run_draft -> await_draft_confirm
 ## 上下文预算契约
 
 - pipeline 只传递 stage 既有的读取预算，不自行放大共享上下文范围
-- `chapter-outline` 阶段按 `_shared/context-baseline.md` §一~§三 读 planning/summaries，并按 §四 落盘 `outlines/outline_vN-context.md` snapshot
+- `chapter-outline` 阶段按 `chapter-outline/read-protocol.md` §一~§三 读 planning/summaries，并按 §四 落盘 `outlines/outline_vN-context.md` snapshot
 - `chapter-draft` / `chapter-review` / `chapter-summary` 阶段只读 snapshot + 本阶段专属产物；**不读 `planning/` 或 `summaries/` 原文件**
 - `chapter-humanize` 阶段只读 `versionX-raw.md`；**不读 snapshot、不读 planning、不读 summaries**
-- 兼容层：snapshot 不存在时（仅 ch001-ch005），下游阶段回退到按 `_shared/context-baseline.md` §一~§三 读原文件；ch006+ snapshot 必须存在
+- snapshot 缺失视为 outline 阶段未完成，报错要求重跑 outline；下游阶段不回源 planning/summaries
 - `summary` 阶段写回 `rolling-summary.md`、`continuity-dashboard.md`、`stable-facts-dashboard.md`、`chapters_info.tsv` 与三类 snapshots 时，不反向触发上游 stage 扩读或重读
 - pipeline 不把新落盘的 `summaries/` 文件当作额外流程状态；阶段门禁仍只看 canonical 路径、显式参数与 review 稳定 JSON
 
