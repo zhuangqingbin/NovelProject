@@ -10,6 +10,14 @@ usage() {
 Usage: scripts/new_novel.sh "小说名"
 
 Create a new novel directory from NovelTemplate under the repository root.
+This script only performs the deterministic directory-skeleton copy (Step 1).
+
+For AI-assisted scaffolding (Step 2 content analysis + Step 3 OVERRIDE
+generation), invoke the Codex skill instead:
+
+  /new-novel
+
+Skill location: .codex/skills/new-novel/SKILL.md
 EOF
 }
 
@@ -77,4 +85,7 @@ echo "Created novel project: $(display_path "$TARGET_DIR")"
 echo "Next steps:"
 echo "1. Fill in $(display_path "$TARGET_DIR/CLAUDE.md")"
 echo "2. Refine $(display_path "$TARGET_DIR/AGENTS.md") and planning files"
-echo "3. Complete skill files under $(display_path "$TARGET_DIR/.codex/skills")"
+echo "3. Complete OVERRIDE.md files under $(display_path "$TARGET_DIR/.codex/skills")"
+echo ""
+echo "Or invoke /new-novel Codex skill to auto-fill planning + OVERRIDE.md"
+echo "from original material in $(display_path "$TARGET_DIR/context/origin/")."
