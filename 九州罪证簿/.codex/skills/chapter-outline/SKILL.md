@@ -49,7 +49,9 @@ description: >
 
 通则见 `_shared/guardrails.md`。补充：
 - `outline_vN.md` 一经写出即冻结；修改须新建 `outline_vN+1.md`
-- 必须先在内存中整理完整版本再一次落盘
+- `outline_vN-context.md` 同等冻结；与 `outline_vN.md` 绑定同版本
+- 两份文件必须先在内存中整理完整版本再一次落盘；禁止先落 outline 再补 snapshot 或反之
+- 若 snapshot 落盘失败，删除 outline_vN.md 一起回滚，不允许只留 outline 没 snapshot 的半成品
 
 ## 输出规则
 
@@ -58,9 +60,10 @@ description: >
 3. **只调用 `cw-brainstorming`** 做脑暴和节拍捕捉，遵循其最小捕捉原则；不调用 superpower `brainstorming`
 本阶段不加载任何风格 skill，尤其不加载 `writer-chendong`；`writer-chendong` 仅在 `chapter-draft` 使用。
 4. 如有活跃配角修行场面，大纲可记 `配角修路信号`：`展示/成长/代价/裂缝/收束`（不强制）
-5. 输出保存到 `outlines/outline_v1.md`
-6. 等待用户决策。有修改意见时基于上一版生成新版（`outline_v1.md` 保留不动，新版为 `outline_v2.md`），循环至用户批准
-7. **未经用户明确批准，绝不进入正文阶段**
+5. 输出保存到 `outlines/outline_vN.md`（N 从 1 起；重做时递增，旧版保留）
+6. **同一 invocation 内立即落盘 snapshot**：按 `_shared/context-baseline.md` §四规范，把本次 outline 按共享基线读到的全部 planning/summaries 内容序列化为 `outlines/outline_vN-context.md`。两份文件 N 一致、同批产出；禁止只写 outline 不写 snapshot
+7. 等待用户决策。有修改意见时基于上一版生成新版（`outline_v1.md` 与 `outline_v1-context.md` 都保留不动；新版为 `outline_v2.md` + `outline_v2-context.md`），循环至用户批准
+8. **未经用户明确批准，绝不进入正文阶段**
 
 ## segment-map 建议条目
 
