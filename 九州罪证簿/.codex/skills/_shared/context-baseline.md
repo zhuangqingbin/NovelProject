@@ -6,7 +6,9 @@
 
 ## 一、共享 `planning/` 基准输入
 
-- `planning/story/outline.md`
+- `planning/story/outline.md`（瘦索引：全书通用规则 + 七卷索引表，约 100 行，整读一次即可）
+- `planning/story/outline_volumes/vol<当前卷>/overview.md`（当前卷卷级概述，整读）
+- `planning/story/outline_volumes/vol<当前卷>/chapters.md`（当前卷逐章大纲；默认只读当前章条目、前后各 `2` 章条目；仅 `vol1/chapters.md` 当前已建，其余卷开写时再建）
 - `planning/story/master-case/` 目录（必读 `README.md`；其他文件按 `chapter-segment-map.md` 当章条目读取；未登记时全量回退读目录下所有文件并 warn）
 - `planning/core/canon.md`
 - `planning/core/concept.md`
@@ -25,7 +27,7 @@
 ## 三、共享读取规则
 
 1. 先读 `planning/`，再读 `summaries/`；不得跳过 `planning/` 用 `summaries/` 反推。
-2. `story/outline.md` 默认只读当前章条目、前后各 `2` 章条目与当前卷卷首概述段；只有用户明确要求跨卷回查，或当前章逻辑无法靠该范围完成定位时，才允许补读更远范围。
+2. `story/outline.md` 为瘦索引，默认整读一次（约 100 行），不再对其做"局部章条目截读"。当前卷卷级概述从 `outline_volumes/vol<当前卷>/overview.md` 整读；当前章逐章条目从 `outline_volumes/vol<当前卷>/chapters.md` 按"当前章 + 前后各 `2` 章"局部读取，操作上先用 `rg -n '^## ch0*N' planning/story/outline_volumes/vol<N>/chapters.md` 定位章节标题行号，再用 `sed -n '<start>,<end>p'` 局部读取；严禁 `sed -n '1,260p' chapters.md` 这种"从头读 N 行"兜底式整读。跨卷回查只在用户明确要求，或当前章逻辑无法靠本卷 `overview.md` + 邻近章条目完成定位时，才允许补读其他卷的 `overview.md`；仍不得整读其他卷 `chapters.md`。若目标卷的 `chapters.md` 尚未建立（仅 `overview.md` 列逐章展开为 `[待补]`），只读该卷 `overview.md` 即可，不要自行创建 `chapters.md`。
 3. `master-case/`（按分段目录规则读）、`canon.md`、`concept.md` 校正长线位置与硬边界；以原文件为硬约束，不凭摘要替代。
 4. `institutions/`、`power-system/`（按分段目录规则读）确认制度、卷宗流程、修行边界；以原文件为硬约束，不凭摘要替代。
 5. 读 `planning/characters/` 必须先看 `README.md`，通过 `CAST_INDEX.md` 做角色筛选；不得全量读取角色卡。

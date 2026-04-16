@@ -19,7 +19,7 @@
 - 跨章节、跨卷成立的基础硬事实以 `planning/core/canon.md` 为准；正文推进中的动态连续性以 `summaries/` 连续性运行层文件为准。
 - 角色细档看 `planning/characters/CAST_INDEX.md` 与 `planning/characters/` 各角色卡。
 - 总母案拆解看 `planning/story/master-case/`。
-- 分卷与逐章安排看 `planning/story/outline.md`。
+- 分卷与逐章安排看 `planning/story/outline.md`（瘦索引，入口）+ `planning/story/outline_volumes/vol<N>/overview.md`（卷级概述）+ `planning/story/outline_volumes/vol<N>/chapters.md`（逐章大纲，仅已展开卷）。
 - planning 未明确的内容标记 `[待补]`，不要硬补。
 
 ## 三、叙事规则
@@ -166,7 +166,7 @@
   3. 每卷都要让四条贯穿线至少推进两条。
   4. 下一卷的开局，最好直接由上一卷的后果引爆，不是时间跳过去再说。
   5. 卷与卷之间的正确推进方式：这一卷解决一个层面的问题，同时逼出更深一层的问题；下一卷不是新故事，而是上一卷答案造成的直接后果。
-- 具体卷级安排和章级安排不要在这里复写，直接看 `planning/story/master-case/` 与 `planning/story/outline.md`。
+- 具体卷级安排和章级安排不要在这里复写，直接看 `planning/story/master-case/`、`planning/story/outline.md` 与 `planning/story/outline_volumes/`。
 
 ## 七、本书专属反 AI 腔补充
 

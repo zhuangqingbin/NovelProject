@@ -76,7 +76,7 @@ init -> run_outline -> await_outline_confirm -> run_draft -> await_draft_confirm
 ## 上下文预算契约
 
 - pipeline 只传递 stage 既有的读取预算，不自行放大共享上下文范围
-- `planning/story/outline.md` 默认只读当前章条目、前后各 `2` 章条目与当前卷卷首概述段
+- `planning/story/outline.md` 整读一次（瘦索引，约 100 行）；当前卷卷级概述从 `planning/story/outline_volumes/vol<当前卷>/overview.md` 整读；当前章逐章条目从 `planning/story/outline_volumes/vol<当前卷>/chapters.md` 按"当前章 + 前后各 `2` 章"局部读取
 - `rolling-summary.md` 默认只读 `读取约定`、`前情压缩`、`近章详细`；只有明确续追旧章时才允许按 `chapter_id` 定点回查 `归档详细`
 - `continuity-dashboard.md` 默认只读热区；只有命中旧线索、旧角色状态、旧能力边界时才允许定点回查冷区
 - `summary` 阶段写回 `rolling-summary.md`、`continuity-dashboard.md`、`stable-facts-dashboard.md`、`chapters_info.tsv` 与三类 snapshots 时，不反向触发上游 stage 扩读或重读

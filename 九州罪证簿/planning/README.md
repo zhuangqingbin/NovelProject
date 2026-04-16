@@ -87,15 +87,17 @@
 - 单章细纲
 - 角色细档
 
-### 7. `story/outline.md`
+### 7. `story/outline.md` + `story/outline_volumes/`
 负责：
-- 卷级结构
-- 当前展开卷的逐章大纲
+- `outline.md`：全书通用规则 + 七卷索引（瘦索引，约 100 行，整读一次）
+- `outline_volumes/vol<N>/overview.md`：该卷卷级概述（案件/真凶/分肉方/五层翻面/四条贯穿线推进/修行承接/展示主轴）
+- `outline_volumes/vol<N>/chapters.md`：该卷逐章大纲（仅 `vol1` 已展开；其他卷开写时在各自目录建立）
 - 每卷推进目标
 
 不负责：
 - 重复解释制度和修行原理
 - 替代 `story/master-case/` 做总案说明
+- `outline.md` 不再直接承载章级细节，章级内容统一在 `outline_volumes/vol<N>/chapters.md`
 
 ### 8. `characters/`
 负责：
@@ -114,7 +116,7 @@
 ### 写新章节前
 1. `core/concept.md`
 2. `story/master-case/`
-3. `story/outline.md`
+3. `story/outline.md`（整读瘦索引）→ `story/outline_volumes/vol<当前卷>/overview.md`（整读）→ `story/outline_volumes/vol<当前卷>/chapters.md` 当前章 + 前后各 `2` 章条目（局部读）
 4. `core/canon.md`
 5. 按需补读 `systems/institutions/` / `systems/power-system/` / `systems/world-bible.md`
 6. 从 `characters/CAST_INDEX.md` 进入对应角色卡
@@ -130,7 +132,7 @@
 
 ### 查卷间长线时
 1. `story/master-case/`
-2. `story/outline.md`
+2. `story/outline.md`（七卷索引表定位）+ `story/outline_volumes/vol<N>/overview.md`（按需逐卷查）
 3. `summaries/continuity-dashboard.md`
 
 ---
@@ -149,7 +151,7 @@
 - 制度流程：`systems/institutions/`
 - 修行体系：`systems/power-system/`
 - 总母案与四条贯穿线：`story/master-case/`
-- 卷级 / 章级推进：`story/outline.md`
+- 卷级 / 章级推进：`story/outline.md` + `story/outline_volumes/`
 - 已锁硬事实：`core/canon.md`
 - 角色静态设定：`characters/`
 

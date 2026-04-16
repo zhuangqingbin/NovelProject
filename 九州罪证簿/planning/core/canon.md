@@ -208,7 +208,7 @@
 | 六 | 焚卷卷 | 中州·神都 | 焚卷灭证、落笔资格 | 化神（覆州） | 大听证、总清算 |
 | 终 | 改天卷 | 九州 | 定义权 | 合道（定天） | 九州总案审判 |
 
-详见 `planning/story/outline.md`。
+详见 `planning/story/outline.md`（瘦索引）与 `planning/story/outline_volumes/` 下各卷文件。
 
 ---
 

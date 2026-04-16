@@ -42,7 +42,8 @@
 │   │   └── power-system/              # 六境公式、五修路、破境规则、克制关系（拆分目录）
 │   ├── story/
 │   │   ├── master-case/               # 总母案拆分目录（README/four-lines/volumes-overview/final-verdict）
-│   │   └── outline.md                 # 七卷分卷结构、逐章大纲、每卷五层翻面与修炼推进
+│   │   ├── outline.md                 # 瘦索引：全书通用规则 + 七卷索引表
+│   │   └── outline_volumes/           # 各卷 overview.md（卷级概述）与 chapters.md（逐章大纲，仅已展开卷有）
 │   ├── characters/                    # 结构化角色卡、总索引与模板
 │   │   ├── README.md                  # 角色目录说明与加载规则
 │   │   ├── CAST_INDEX.md              # 全书唯一角色总索引

@@ -31,7 +31,7 @@ description: >
 3. 只有在批准版缺少必要字段、`summaries/*` 与 `planning/` 出现明确冲突信号，或需要补卷次 / 术语 / 制度硬边界时，才允许回退到 `_shared/context-baseline.md` 或 `planning/*` 做定点局部读取；默认不得整读
 4. `chapters_info.tsv` 缺失时按流程创建
 5. 本 skill 不定义 review JSON schema；字段定义以 `chapter-review` 为准
-6. 输入文件各只读取一次；在内存中整理所有目标文件最终文本后一次性写回
+6. 输入文件各只读取一次；在内存中整理四份 dashboard + 定稿 `chXXX.md` 的最终文本后，用一次 `apply_patch` 一次性写回。三份 snapshots **不在 `apply_patch` 里**——在 dashboard 落盘完成后，改用 3 条 `cp` 命令从刚落盘的 dashboard 复制生成
 7. 写 `manuscript/chapters/chXXX.md` 定稿正文时，内容**直接从 `versionX-anti.md` 复制**，不经 review.md；**严禁**读取前章 `chXXX-1.md` 或任何前章产物"参考格式"，定稿文件结构固定（标题行 + 正文段落，无附录）
 
 Fast-path 补充：
@@ -59,9 +59,11 @@ snapshots 只用于人工历史回查，不参与增量归档。前章正文已�
 ## Canonical 写入纪律
 
 通则见 `_shared/guardrails.md`。补充：
-- 七份目标文件（rolling-summary、continuity-dashboard、stable-facts-dashboard、chapters_info.tsv、三份 snapshots）全部在内存中整理完成后再逐一落盘
+- 五份核心产物（rolling-summary、continuity-dashboard、stable-facts-dashboard、chapters_info.tsv、定稿 `chXXX.md`）全部在内存中整理完成后再用**一次 `apply_patch`** 一次性落盘
+- 三份 snapshots **不走 `apply_patch`，不由模型生成内容**：dashboard 落盘完成后，用 `cp` 从刚落盘的三份 dashboard 分别复制到对应 `*-snapshots/snapshot-after-chXXX.md`；等价于 `cp summaries/rolling-summary.md summaries/rolling-summary-snapshots/snapshot-after-chXXX.md` 等 3 条命令。目标目录不存在时先 `mkdir -p`
+- 严禁在 `apply_patch` 中写 snapshot 内容（即便"内存里已经有现成文本"）；也严禁在 snapshot cp 落空时回退到"重写一份 snapshot"
 - 任一文件落盘后本轮不再做 diff/cmp/tail/回读/二次修补
-- 三份 snapshots 直接来自本轮内存中的最终文本，不重新读取刚写出的 dashboard / summary
+- snapshot 只是 dashboard 的机械拷贝，不含额外信息；因此 `cp` 失败即报错中断，由人工补救
 
 ---
 
@@ -172,7 +174,7 @@ TSV 列定义：
 | `title` | `versionX-anti.md` 首行 `# 标题` / 大纲 `标题` 字段 | `无标题` |
 | `word_count` | `metadata.body_word_count` | 与 `metadata.body_word_count` 同口径：正文本体 Unicode 字符数，去掉所有换行，不含标题行/附录/分隔线/说明文字 |
 | `one_line_summary` | summary 生成 | 必填 |
-| `volume` | `metadata.volume`；回退到 `outline.md` | — |
+| `volume` | `metadata.volume`；回退到 `outline.md` 七卷索引表 | — |
 | `final_version` | `metadata.draft_version` | 文件名提取 |
 | `article_score` | `article_score` | `NA` |
 | `decision` | `decision` | `NA` |

@@ -44,7 +44,7 @@ description: >
 ## 默认读取范围
 
 - 本章批准版 `outline_vN.md`
-- `planning/story/outline.md` 只读当前章条目、前后各 `2` 章条目与当前卷卷首概述段
+- `planning/story/outline.md` 整读一次（瘦索引，约 100 行）；当前卷卷级概述从 `planning/story/outline_volumes/vol<当前卷>/overview.md` 整读；当前章逐章条目从 `planning/story/outline_volumes/vol<当前卷>/chapters.md` 按"当前章 + 前后各 `2` 章"局部读取
 - `rolling-summary.md` 只读 `读取约定`、`前情压缩`、`近章详细`
 - `continuity-dashboard.md` 只读热区
 - 只有当前章明确续追旧伏笔、旧知识状态或旧能力边界时，才允许按 `chapter_id` / 条目名定点回查 `rolling-summary.md` 归档详细或 `continuity-dashboard.md` 冷区
@@ -88,8 +88,8 @@ description: >
 3. 若有活跃配角修行戏，自检该角色是否有可感知变化（成长/代价/裂缝/收束）
 4. 若当前是 `version2+`，先把上一轮 `versionX-review.md` 的中文评审结论整理成改稿清单；本轮 raw 必须逐项响应上一轮 review，而不是只凭大纲自由重写
 5. **调用 `cw-prose-writing` `writer-chendong`** 做风格指导，遵守风格红线和禁止项，以大纲为基础一次写出正文
-6. 写入前必须先在内存中完成全文预写与自检；本阶段可基于篇幅体感向目标区间靠拢；正式计数与是否因此构成 blocker，统一留给 `chapter-review` 裁决
-7. `version1-raw.md` 须满足：结构完整、核心推进成立、可直接进入 anti；有配角修路信号时确认已体现，并且篇幅体感不过度失衡；允许基于篇幅体感做一次内存内调整；该调整只用于收束节拍与篇幅体感，不得把长度估算当作门禁或失败条件
+6. 写入前必须先在内存中完成全文预写与自检；在内存中按正式口径统计正文字数（去掉标题行、去掉所有换行后按 Unicode 字符数计数；禁止 `awk length()`、`wc -c` 之类字节口径，也禁止把字节数当字数）。由于 `chapter-humanize` 阶段会有增删扰动，draft 字数安全区间须比 review 目标区间向内各收 10%：若 review 目标区间为 `[x, y]`（例如 `[3800, 5000]`），draft 安全区间为 `[x + (y-x)*0.1, y - (y-x)*0.1]`（即 `[3920, 4880]`）。字数低于下沿时在内存中做一次向中值靠拢的补写；字数高于上沿时在内存中做一次向中值靠拢的压缩；该调整只用于 draft 自校收束，不作 blocker 依据——正式 blocker 裁决仍由 `chapter-review` 按 `metadata.body_word_count` 对 review 目标区间 `[x, y]` 执行
+7. `version1-raw.md` 须满足：结构完整、核心推进成立、可直接进入 anti；有配角修路信号时确认已体现；字数尽量落在 draft 安全区间 `[x + (y-x)*0.1, y - (y-x)*0.1]` 内。允许一次内存内调整（补写、收束节拍、压缩冗长合并计为同一次；补写限于在既有场景内加细节，不得新增场景或改节拍；压缩限于在既有场景内删冗句/并句，不得删节拍或合并场景）；该调整不得作为落盘门禁或失败条件——未落入安全区间时仍正常落盘，由 `chapter-review` 裁决
 8. 保存到 `proses/version1-raw.md`
 9. 对应 review 生成前不得因 raw 自校失败创建额外 raw 文件；若预写后仍明显冗长、失衡、推进不足或配角修路信号不成立，只能在前述那一次内存内调整中收束；不得仅因疑似偏长 / 偏短在 `review` 前新开 `versionX+1-raw.md`，也不得继续追加第二次长度调整
 10. 落盘后自检只允许一次轻量检查；不得因长度问题触发写后多轮自校循环，也不在本阶段把字数统计或篇幅判断当作单独门禁

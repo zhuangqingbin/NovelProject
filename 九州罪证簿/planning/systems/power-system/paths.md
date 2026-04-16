@@ -145,6 +145,6 @@
 `power-system/` 只负责母规则，不直接承担角色分配和章节分配。
 
 - `planning/characters/` 负责写清楚谁走哪条路、当前在哪一层、主场和短板是什么
-- `planning/story/outline.md` 负责写清楚哪一卷、哪一章让这些修路信号真正显形
+- `planning/story/outline.md`（瘦索引）+ `planning/story/outline_volumes/vol<N>/overview.md`（卷级概述）+ `planning/story/outline_volumes/vol<N>/chapters.md`（逐章大纲）负责写清楚哪一卷、哪一章让这些修路信号真正显形
 
 如果角色卡接不住这份文件的字段，或大纲接不住这份文件的规则，说明体系文件仍然不够可用。
