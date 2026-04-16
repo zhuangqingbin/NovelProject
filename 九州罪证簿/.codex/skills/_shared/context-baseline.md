@@ -2,7 +2,9 @@
 
 > **加载顺序**：先读 `NovelTemplate/.codex/skills/_shared/context-baseline-skeleton.md` 获取通用读取协议，再读本文件获取《九州罪证簿》专属 planning 文件清单、summaries 文件清单与执行层硬数字。本文件规则覆盖骨架同名规则。
 
-> 本文件定义《九州罪证簿》五个核心阶段 skill（`chapter-outline`、`chapter-draft`、`chapter-humanize`、`chapter-review`、`chapter-summary`）的共享基准。五者都必须先读本文件，再补各自专属输入。
+> **本文件仅供 `chapter-outline` 使用。** 自本次改动起，`chapter-draft` / `chapter-humanize` / `chapter-review` / `chapter-summary` 不再直接读本文件——它们只读由 outline 阶段产出的 `outlines/outline_vN-context.md`（snapshot）。本文件现在的职责是：定义 outline 阶段读取 planning/summaries 的协议，并规范 snapshot 的产出形态。
+>
+> 旧章兼容：ch001-ch005 的下游 stage 若检测到 snapshot 不存在，可回退到"按本文件 §一~§三 全套读取"的旧路径；ch006+ 必须有 snapshot，下游不允许 fallback。
 
 ## 一、共享 `planning/` 基准输入
 
@@ -58,3 +60,75 @@
 
 - 共享禁止项、长度纪律、canonical 写入纪律与读取纪律统一见 `_shared/guardrails.md`
 - 各阶段如无专属覆写，直接适用该文件
+
+## 四、Snapshot 产出规范（仅 `chapter-outline` 执行）
+
+本节定义 chapter-outline 阶段在完成 §一~§三 规定的读取 + 章节大纲写作后，如何同步落盘一份 per-chapter context snapshot，供下游 3 阶段（draft / review / summary）消费。
+
+### 4.1 文件位置与命名
+
+- 路径：`manuscript/chapters/chXXX/outlines/outline_vN-context.md`
+- 与 `outline_vN.md` 1:1 绑定；outline 换版（v1 → v2）时 context 跟着换版
+- planning/summaries 编辑后不自动失效；需用户手动重跑 outline 才会更新 snapshot
+
+### 4.2 文件结构
+
+固定为两段：头部元数据（YAML 风格 key-value，不需严格 YAML 合法） + 正文序列化。
+
+头部字段（全部必填）：
+
+```
+# chXXX context snapshot
+
+generated_by: chapter-outline
+generated_at: <ISO 8601 timestamp>
+outline_version: vN
+chapter_id: chXXX
+volume: <卷号数字>
+
+source_manifest:
+  - <path> (<range 说明>)
+  - ...
+
+warnings:
+  - <string>  # 可能为空数组
+```
+
+`source_manifest` 要求：每个条目写明"读了哪个文件的哪个范围"。range 说明用以下约定：
+
+- `(full)`：整读
+- `(ch<start>-ch<end>)`：按章节范围
+- `(section: <heading>)`：按 heading 定位的段落
+- `(per segment-map)`：按 `chapter-segment-map.md` 登记选中的文件
+
+`warnings` 要求：记录 outline 读取过程中的所有异常，例如：
+
+- `ch<X> 未登记在 chapter-segment-map，本次全量回退读 planning/{master-case,institutions,power-system}`
+- `character card <name> not found`
+
+### 4.3 正文序列化规则
+
+头部之后以 `---` 分隔，正文部分每个读取的文件一段，形如：
+
+```
+## <文件路径> (<range 说明>)
+<忠实抄录文件内容，不做概括、不做改写、不做 LLM 二次总结>
+```
+
+段落顺序与 `source_manifest` 一致，便于 grep 定位。
+
+**硬约束**：
+1. 抄录内容必须与原文件完全一致，不做任何润色、缩写、重排
+2. 只包含 outline 实际读到的部分；未读到的部分不补齐
+3. 不加 LLM 的解读或注释
+4. 不加 "以下是..." / "关键点：" 之类引导句
+
+### 4.4 产出时机
+
+outline 完成 `outline_vN.md` 落盘后立即产出 `outline_vN-context.md`，作为同一次 invocation 内的第二份 canonical 输出。两份文件必须同版本同批产出；禁止只产出 outline 不产出 snapshot，也禁止单独更新 snapshot 而不动 outline。
+
+### 4.5 失败处理
+
+- outline 读 planning 时触发错误 → outline 阶段失败；两份文件都不产出
+- outline 写 outline_vN.md 成功但写 snapshot 失败 → 同视为阶段失败；删除 outline_vN.md（回滚），要求用户重跑
+- snapshot 生成后发现 planning 被改 → 不做检测；由用户判断是否重跑
