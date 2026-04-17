@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# Layered snapshot rebuilder. Idempotently builds Layer 1/2 snapshots from planning/** + summaries/**.
+# Usage: bash .codex/skills/chapter-outline/rebuild_snapshots.sh <chapter_id>
+# Emits on stdout:
+#   CANON_SHA=<40 hex>
+#   VOL_SHA=<40 hex>
+#   VOL=<vol1|vol2|...>
+set -euo pipefail
+
+CHAPTER="${1:-}"
+[[ -n "$CHAPTER" ]] || { echo "usage: $0 <chapter_id>" >&2; exit 2; }
+[[ "$CHAPTER" =~ ^ch[0-9]{3}$ ]] \
+  || { echo "invalid chapter id: $CHAPTER (expected chNNN)" >&2; exit 2; }
+
+# Novel root: script at .codex/skills/chapter-outline/rebuild_snapshots.sh, so walk up 3.
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+NOVEL_ROOT="$(cd -- "$SCRIPT_DIR/../../.." && pwd)"
+cd "$NOVEL_ROOT"
+
+# ---------- 1. Resolve volume ----------
+VOL=""
+shopt -s nullglob
+for chapters_md in planning/story/outline_volumes/vol*/chapters.md; do
+  [[ -f "$chapters_md" ]] || continue
+  if grep -qE "^##[[:space:]]+${CHAPTER}([[:space:]]|$)" "$chapters_md"; then
+    VOL=$(basename "$(dirname "$chapters_md")")
+    break
+  fi
+done
+shopt -u nullglob
+
+# Fallback: if no chapters.md matched but segment-map has this chapter and only vol1 exists
+if [[ -z "$VOL" && -f "planning/story/outline_volumes/vol1/chapters.md" ]]; then
+  if grep -qE "^${CHAPTER}[[:space:]]" planning/core/chapter-segment-map.md 2>/dev/null; then
+    VOL="vol1"
+  fi
+fi
+
+[[ -n "$VOL" ]] || { echo "cannot resolve volume for $CHAPTER" >&2; exit 1; }
+
+mkdir -p manuscript/snapshots
+
+# ---------- 2. Layer 1: canon.snapshot.md ----------
+CANON_SRC=(
+  planning/core/canon.md
+  planning/core/concept.md
+  planning/story/master-case/README.md
+  planning/story/master-case/four-lines.md
+  planning/characters/README.md
+  planning/characters/CAST_INDEX.md
+  planning/systems/institutions/README.md
+  planning/systems/power-system/README.md
+  summaries/stable-facts-dashboard.md
+)
+
+for f in "${CANON_SRC[@]}"; do
+  [[ -f "$f" ]] || { echo "missing required canon source: $f" >&2; exit 1; }
+done
+
+{
+  printf '# Canon snapshot (rebuilt %s)\n\n' "$(date -u +%FT%TZ)"
+  for f in "${CANON_SRC[@]}"; do
+    printf '\n## %s\n\n' "$f"
+    cat "$f"
+    printf '\n---\n'
+  done
+} > manuscript/snapshots/canon.snapshot.md
+
+# ---------- 3. Layer 2: vol<N>.snapshot.md ----------
+SEGMAP="planning/core/chapter-segment-map.md"
+[[ -f "$SEGMAP" ]] || { echo "missing segment-map: $SEGMAP" >&2; exit 1; }
+
+# 3.1 Enumerate chapters belonging to this volume
+VOL_CHAPTERS=$(grep -oE "^##[[:space:]]+ch[0-9]{3}" "planning/story/outline_volumes/${VOL}/chapters.md" 2>/dev/null \
+               | grep -oE 'ch[0-9]{3}' | sort -u)
+
+# 3.2 For each category, extract this volume's chapters' entries from segment-map
+collect_segments() {
+  local category="$1"
+  local dir_prefix=""
+  case "$category" in
+    master-case)  dir_prefix="planning/story/master-case" ;;
+    institutions) dir_prefix="planning/systems/institutions" ;;
+    power-system) dir_prefix="planning/systems/power-system" ;;
+  esac
+  local CH
+  for CH in $VOL_CHAPTERS; do
+    grep -E "^${CH}[[:space:]]" "$SEGMAP" 2>/dev/null \
+      | sed -nE "s/.*${category}=\\[([^]]*)\\].*/\\1/p" \
+      | tr ',' '\n'
+  done | sort -u | while read -r name; do
+    [[ -n "$name" ]] || continue
+    [[ "$name" == "README" ]] && continue  # README already in Layer 1
+    echo "${dir_prefix}/${name}.md"
+  done
+}
+
+{
+  printf '# %s snapshot (rebuilt %s)\n\n' "${VOL}" "$(date -u +%FT%TZ)"
+
+  # 3.2.1 vol overview + chapters
+  for f in planning/story/outline_volumes/${VOL}/overview.md \
+           planning/story/outline_volumes/${VOL}/chapters.md; do
+    [[ -f "$f" ]] || { echo "missing vol source: $f" >&2; exit 1; }
+    printf '\n## %s\n\n' "$f"
+    cat "$f"
+    printf '\n---\n'
+  done
+
+  # 3.2.2 master-case / institutions / power-system (volume union)
+  for category in master-case institutions power-system; do
+    while IFS= read -r f; do
+      [[ -f "$f" ]] || continue
+      printf '\n## %s\n\n' "$f"
+      cat "$f"
+      printf '\n---\n'
+    done < <(collect_segments "$category")
+  done
+
+  # 3.2.3 rolling-summary hot zone (everything before "## 归档详细")
+  if [[ -f summaries/rolling-summary.md ]]; then
+    ARCHIVE_LINE=$(grep -n '^## 归档详细' summaries/rolling-summary.md | head -1 | cut -d: -f1 || true)
+    printf '\n## summaries/rolling-summary.md (hot + 近章详细)\n\n'
+    if [[ -n "$ARCHIVE_LINE" ]]; then
+      sed -n "1,$((ARCHIVE_LINE-1))p" summaries/rolling-summary.md
+    else
+      cat summaries/rolling-summary.md
+    fi
+    printf '\n---\n'
+  fi
+
+  # 3.2.4 continuity-dashboard hot zone (everything before "## 冷区")
+  if [[ -f summaries/continuity-dashboard.md ]]; then
+    COLD_LINE=$(grep -n '^## 冷区' summaries/continuity-dashboard.md | head -1 | cut -d: -f1 || true)
+    printf '\n## summaries/continuity-dashboard.md (hot)\n\n'
+    if [[ -n "$COLD_LINE" ]]; then
+      sed -n "1,$((COLD_LINE-1))p" summaries/continuity-dashboard.md
+    else
+      cat summaries/continuity-dashboard.md
+    fi
+    printf '\n---\n'
+  fi
+} > manuscript/snapshots/${VOL}.snapshot.md
+
+# ---------- 4. Emit hashes for outline LLM ----------
+CANON_SHA=$(shasum -a 1 manuscript/snapshots/canon.snapshot.md | awk '{print $1}')
+VOL_SHA=$(shasum -a 1 manuscript/snapshots/${VOL}.snapshot.md | awk '{print $1}')
+printf 'CANON_SHA=%s\n' "$CANON_SHA"
+printf 'VOL_SHA=%s\n'   "$VOL_SHA"
+printf 'VOL=%s\n'       "$VOL"
