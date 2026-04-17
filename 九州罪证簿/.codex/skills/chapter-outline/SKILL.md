@@ -39,7 +39,8 @@ bash .codex/skills/chapter-outline/rebuild_snapshots.sh <chapter_id>
 并向 stdout 输出三行：
 
 ```
-CANON_SHA=<40 hex>
+CANON_CORE_SHA=<40 hex>
+CANON_EXT_SHA=<40 hex>
 VOL_SHA=<40 hex>
 VOL=<vol1|vol2|...>
 ```
@@ -57,7 +58,8 @@ outline LLM 在步骤 A（Write 落盘 snapshot 头部）时，头部元数据�
 
 ```
 volume: <VOL 去掉 "vol" 前缀的纯数字，例 vol1 -> 1>
-global_snapshot_hash: <CANON_SHA 的值>
+canon_core_snapshot_hash: <CANON_CORE_SHA 的值>
+canon_ext_snapshot_hash: <CANON_EXT_SHA 的值>
 vol_snapshot_hash: <VOL_SHA 的值>
 ```
 

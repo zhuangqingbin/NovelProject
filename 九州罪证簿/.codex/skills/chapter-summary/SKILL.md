@@ -17,7 +17,7 @@ description: >
 
 ### 前置自检（任一失败即 failed）
 
-0. **门禁调用**：第一条 shell 必须是 `read CANON VOL_CTX CH_CTX < <(bash .codex/skills/_shared/snapshot_gate.sh <chapter_id> v<N>)`；失败填 `reason=gate_fail:<...>`
+0. **门禁调用**：第一条 shell 必须是 `read CANON_CORE CANON_EXT VOL_CTX CH_CTX < <(bash .codex/skills/_shared/snapshot_gate.sh <chapter_id> v<N>)`；失败填 `reason=gate_fail:<...>`
 1. `test -f version<X>-review.md` + `test -f version<X>-anti.md` — 缺失即 failed
 2. `rg -n '^```json' -A 200 version<X>-review.md` 截取 stable JSON；`schema_version` / `decision` / `metadata.chapter_id` 字段缺失即 failed
 
@@ -28,7 +28,7 @@ description: >
 - `version<X>-anti.md`：允许 `head -n 3` 取标题 / 字数头；正文只在最终复制到定稿 `chXXX.md` 时一次性读入内存，不做"阅读理解"式重读
 
 **三层 snapshot（仅 head 元数据）**
-- `$CANON` / `$VOL_CTX` / `$CH_CTX`：仅 `head -n 20` 做元数据校验（如 `chapter_id` / `volume` / `outline_version`）
+- `$CANON_CORE` / `$CANON_EXT` / `$VOL_CTX` / `$CH_CTX`：仅 `head -n 20` 做元数据校验（如 `chapter_id` / `volume` / `outline_version`）
 - **禁止**整读三者正文段；事实由 review.md 的 stable JSON 覆盖
 
 **summaries 写入目标（锚点局部读 + apply_patch 写）**

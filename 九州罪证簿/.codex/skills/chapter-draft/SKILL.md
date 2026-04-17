@@ -10,10 +10,16 @@ description: >
 
 ## 本阶段读取硬纪律（最高优先级，违反即 failed）
 
+> **本阶段是独立 session（新 session 启动，无 outline 记忆）**。outline 阶段的推理链不携带到本阶段；可用的事实源只有：
+> 1. 门禁返回的 4 元组（见下方）
+> 2. 本章批准版 `outline_vN.md`（整读）
+> 3. 上一章定稿末尾 500-800 字
+> 4. （revise v2+）同章 `versionX-1-review.md`
+>
 > 本阶段的**第一条 shell 调用**必须是门禁：
 >
 > ```bash
-> read CANON VOL_CTX CH_CTX < <(bash .codex/skills/_shared/snapshot_gate.sh <chapter_id> v<N>)
+> read CANON_CORE CANON_EXT VOL_CTX CH_CTX < <(bash .codex/skills/_shared/snapshot_gate.sh <chapter_id> v<N>)
 > ```
 >
 > 门禁成功 → `$CANON` / `$VOL_CTX` / `$CH_CTX` 三变量为允许读取的 planning/summaries 语境唯一路径。
@@ -21,7 +27,8 @@ description: >
 
 ### 允许读取的路径
 
-- `$CANON`（= `manuscript/snapshots/canon.snapshot.md`）：整读允许（Layer 1 体积 ≤ 30KB）
+- `$CANON_CORE`（= `manuscript/snapshots/canon-core.snapshot.md`）：整读允许（Layer 1a 体积 ≤ 25KB），canon_break 判定基准
+- `$CANON_EXT`（= `manuscript/snapshots/canon-extended.snapshot.md`）：**禁读整文件**（违反即 `redundant_read_canon_extended` failed）；draft 不需要世界观铺陈
 - `$VOL_CTX`（= `manuscript/snapshots/<vol>.snapshot.md`）：整读允许；或 `rg -n '^## '` 取锚点后 `sed -n` 局部读（Layer 2 体积 ≤ 40KB）
 - `$CH_CTX`（= `manuscript/chapters/<chapter_id>/outlines/outline_vN-context.md`）：整读允许（Layer 3 体积 ≤ 10KB）
 - `manuscript/chapters/<chapter_id>/outlines/outline_vN.md`（本章大纲）

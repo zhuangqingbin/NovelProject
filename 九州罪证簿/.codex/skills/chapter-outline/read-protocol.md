@@ -16,9 +16,10 @@ Layer 1 / 2 由 Step 0 `rebuild_snapshots.sh` 幂等重建；agent 本阶段**�
 
 ## 二、读取规则
 
-1. Step 0 shell 跑完后，先 `cat` 或 `head` 读取 Layer 1 / Layer 2。读完足以产出 `outline_vN.md` 的本章决策。
-2. Layer 1 体积 ≤ 30KB，**允许整读**（`cat` 或等价）。
-3. Layer 2 体积 ≤ 40KB，允许整读；如需锚点定位用 `rg -n '^## '` 取目录后 `sed -n` 局部读。
+1. Step 0 shell 跑完后，先 `cat` Layer 1a（canon-core）+ 读取 Layer 2。读完足以产出 `outline_vN.md` 的本章决策。
+2. Layer 1a 体积 ≤ 25KB，**允许整读**（`cat` 或等价）。
+3. Layer 1b (canon-extended) 体积 ≤ 45KB，**禁止整读**；只在确实需要 concept/CAST_INDEX/systems README 时按 `rg -n '^## '` 锚点 + `sed -n` 局部读。
+4. Layer 2 体积 ≤ 40KB，允许整读；如需锚点定位用 `rg -n '^## '` 取目录后 `sed -n` 局部读。
 4. Layer 3 由本阶段**生成**；生成后 `tail` / `head -n 20` 抽查结构，不做阅读理解式回读。
 5. **禁读路径（命中即本阶段 failed，必须在 snapshot `warnings` 自曝）**：
    - `CLAUDE.md`（已随 session 自动载入）
@@ -51,7 +52,8 @@ generated_at: <ISO 8601 timestamp>
 outline_version: vN
 chapter_id: chXXX
 volume: <数字，例 1>
-global_snapshot_hash: <Step 0 stdout CANON_SHA 的值，40 hex>
+canon_core_snapshot_hash: <Step 0 stdout CANON_CORE_SHA 的值，40 hex>
+canon_ext_snapshot_hash: <Step 0 stdout CANON_EXT_SHA 的值，40 hex>
 vol_snapshot_hash: <Step 0 stdout VOL_SHA 的值，40 hex>
 
 source_manifest:

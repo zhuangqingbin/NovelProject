@@ -13,7 +13,7 @@ description: >
 > 本阶段的**第一条 shell 调用**必须是门禁：
 >
 > ```bash
-> read CANON VOL_CTX CH_CTX < <(bash .codex/skills/_shared/snapshot_gate.sh <chapter_id> v<N>)
+> read CANON_CORE CANON_EXT VOL_CTX CH_CTX < <(bash .codex/skills/_shared/snapshot_gate.sh <chapter_id> v<N>)
 > ```
 >
 > 门禁成功 → `$CANON` / `$VOL_CTX` / `$CH_CTX` 三变量为一致性判定的 ground truth。
@@ -21,7 +21,8 @@ description: >
 
 ### 允许读取的路径
 
-- `$CANON`（Layer 1）：整读，canon_break 判定基准 A
+- `$CANON_CORE`（Layer 1a）：整读，canon_break 判定基准 A（硬事实/贯穿线/稳定事实）
+- `$CANON_EXT`（Layer 1b）：**按需局部读**；canon_break 涉及 concept/systems README 字段时 `rg` 锚点 + `sed -n` 局部；禁整读
 - `$VOL_CTX`（Layer 2）：整读或锚点局部读，canon_break 判定基准 B
 - `$CH_CTX`（Layer 3）：整读，canon_break 判定基准 C
 - `manuscript/chapters/<chapter_id>/outlines/outline_vN.md`（本章大纲）
