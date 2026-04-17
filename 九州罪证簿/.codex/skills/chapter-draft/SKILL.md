@@ -62,10 +62,15 @@ description: >
 7. 内存中完成全文预写 + 字数自校：
    - 字数口径：正文去所有换行 + 去标题行，按 Unicode 字符数统计；禁止 `awk length()`、`wc -c` 等字节口径
    - draft 安全区间：review 目标 `[x, y]` → draft `[x + (y-x)*0.1, y - (y-x)*0.1]`（例：`[3800, 5000]` → `[3920, 4880]`）
-   - **最多 2 轮内存自校**：每轮按字数口径重新统计；低于下沿则补写，高于上沿则压缩；一旦落入区间立即停止（曾设 5 轮，单章烧 ~80k token；2 轮可命中 95%+ 的目标区间，超界由 review 兜底裁决）
+   - **最多 5 轮内存自校（强化早停闸门）**：每轮按字数口径重新统计；落入区间即视为本章写作完成，**严禁再进入下一轮**
+   - 每一轮的触发是**条件闸门**，不是"本次任务的下一步"：
+     - Round 1：内存预写完成后必跑
+     - Round N（N ≥ 2）：当且仅当 Round N-1 的字数**仍超界**才触发
+     - 任一轮字数落入区间 → 立即停止，后续轮次禁止触发；违反即 failed，reason = `self_check_overshoot`
    - 每轮调整红线：补写限于既有场景加细节，不得新增场景或改节拍；压缩限于既有场景删冗句/并句，不得删节拍或合并场景
    - 全部自校在同一次 LLM 响应内完成；**不得先落盘再读回改**（违反 `_shared/guardrails.md` §三 canonical 纪律）
-   - 2 轮后仍超界仍正常落盘；由 humanize / review 按原流程处理，review 按 `metadata.body_word_count` 裁决
+   - 5 轮后仍超界仍正常落盘；由 humanize / review 按原流程处理，review 按 `metadata.body_word_count` 裁决
+   - `versionX-raw.md` 头部 metadata 增加 `self_check_rounds: <1-5>`（实际跑了几轮）
 8. 全文预写成形后一次性写入 `proses/versionX-raw.md`
 9. 落盘后只做一次轻量检查；不做写后多轮自校循环；不因疑似长短在 review 前开 `versionX+1-raw.md` 或追加第二次长度调整
 10. `versionX-raw.md` 是本轮唯一允许落盘的 raw 发布稿，不是试错草稿；当前版 raw 不成立时只能在内存中压缩重排后再写同一份；对应 review 生成前不得创建 `versionX+1-raw.md`
