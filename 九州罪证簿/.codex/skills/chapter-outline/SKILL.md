@@ -23,6 +23,48 @@ description: >
 
 同章改稿（v2+）不重做清单；沿用 v1 已读内容与 v1 snapshot。只有换章才重跑。
 
+## Step 0：分层 snapshot 重建（硬纪律，跳过即 failed）
+
+本阶段的**第一条 shell 调用**必须是：
+
+```bash
+bash .codex/skills/chapter-outline/rebuild_snapshots.sh <chapter_id>
+```
+
+该脚本幂等重建：
+
+- `manuscript/snapshots/canon.snapshot.md`（Layer 1，全书硬事实）
+- `manuscript/snapshots/<vol>.snapshot.md`（Layer 2，本卷设定 + 近期动态）
+
+并向 stdout 输出三行：
+
+```
+CANON_SHA=<40 hex>
+VOL_SHA=<40 hex>
+VOL=<vol1|vol2|...>
+```
+
+**必须读取并保留这三个值**，用于步骤 A 写入 Layer 3 头部（见下方字段清单）。
+
+**失败处理**：
+- 脚本非 0 退出 → outline 阶段 **failed**，result JSON 的 `reason` 字段填 `rebuild_snapshots_failed:<stderr 首行>`
+- 不得尝试手工补齐缺失源文件；不得跳过本步骤直接读 `planning/**` 或 `summaries/**`
+- 违反（跳过 Step 0、绕过脚本直读 planning）即 failed，`reason` 填 `skipped_step0_read_planning`
+
+## Step A 头部新增字段（与 read-protocol.md §4.2 同步）
+
+outline LLM 在步骤 A（Write 落盘 snapshot 头部）时，头部元数据字段**必须包含**以下三个新字段，取值即 Step 0 stdout 的对应行：
+
+```
+volume: <VOL 去掉 "vol" 前缀的纯数字，例 vol1 -> 1>
+global_snapshot_hash: <CANON_SHA 的值>
+vol_snapshot_hash: <VOL_SHA 的值>
+```
+
+这三个字段供下游门禁 `snapshot_gate.sh` 做 hash 漂移校验。缺字段 → 下游 stage 将报 `gate_fail:volume_header_missing` / `gate_fail:canon_snapshot_drift` / `gate_fail:vol_snapshot_drift`。
+
+---
+
 ## 输出规则
 
 1. 创建 `manuscript/chapters/chXXX/outlines/` 与 `proses/`
