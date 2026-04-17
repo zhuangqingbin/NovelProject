@@ -71,8 +71,14 @@ SEGMAP="planning/core/chapter-segment-map.md"
 [[ -f "$SEGMAP" ]] || { echo "missing segment-map: $SEGMAP" >&2; exit 1; }
 
 # 3.1 Enumerate chapters belonging to this volume
+#     Primary: scan chapters.md for `## ch0NN` headings (preferred but optional).
+#     Fallback: if chapters.md doesn't use that ID format, take every chapter
+#     registered in chapter-segment-map.md (currently only one volume exists).
 VOL_CHAPTERS=$(grep -oE "^##[[:space:]]+ch[0-9]{3}" "planning/story/outline_volumes/${VOL}/chapters.md" 2>/dev/null \
-               | grep -oE 'ch[0-9]{3}' | sort -u)
+               | grep -oE 'ch[0-9]{3}' | sort -u || true)
+if [[ -z "$VOL_CHAPTERS" ]]; then
+  VOL_CHAPTERS=$(grep -oE '^ch[0-9]{3}' "$SEGMAP" 2>/dev/null | sort -u || true)
+fi
 
 # 3.2 For each category, extract this volume's chapters' entries from segment-map
 collect_segments() {
