@@ -67,7 +67,15 @@ snapshot 缺失视为 outline 阶段未完成，报错要求重跑 outline；本
 
 ## 输出规则
 
-1. 确认 4 元组门禁返回成功；缺失即 failed
+1. **本阶段的第一条 shell 调用必须是门禁**（不是 head/cat/rg 任何 summaries 文件）：
+
+   ```bash
+   read CANON_CORE CANON_EXT VOL_CTX CH_CTX < <(bash .codex/skills/_shared/snapshot_gate.sh <chapter_id> v<N>)
+   ```
+
+   - 成功：$CANON_CORE / $CANON_EXT / $VOL_CTX / $CH_CTX 四变量就位，继续
+   - 失败（非 0 退出）：本阶段 failed，`reason` 填 `gate_fail:<stderr reason>`
+   - **严禁**先 `head` / `rg` / `cat` 任何 summaries/** 或 manuscript/** 文件（会触发 `first_shell_not_snapshot_gate` 自检失败）
 2. 读取批准版 `version<X>-anti.md`（head 取标题 + 末段用于质检）与 `version<X>-review.md`（整读 ~5KB）；metadata/评分从 review.md stable JSON 块提取
 3. review.md **整读一次**（结构短）；**不**用 `rg` / 分段 `sed` 切 JSON（shell quoting 易失败）
 4. 现有 `summaries/rolling-summary.md` / `continuity-dashboard.md` / `stable-facts-dashboard.md` 按 head / rg 锚点局部读取当前状态，掌握"本章后应更新哪些条目"
