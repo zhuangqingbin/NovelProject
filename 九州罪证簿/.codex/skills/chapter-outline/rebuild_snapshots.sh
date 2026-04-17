@@ -2,7 +2,8 @@
 # Layered snapshot rebuilder. Idempotently builds Layer 1/2 snapshots from planning/** + summaries/**.
 # Usage: bash .codex/skills/chapter-outline/rebuild_snapshots.sh <chapter_id>
 # Emits on stdout:
-#   CANON_SHA=<40 hex>
+#   CANON_CORE_SHA=<40 hex>
+#   CANON_EXT_SHA=<40 hex>
 #   VOL_SHA=<40 hex>
 #   VOL=<vol1|vol2|...>
 set -euo pipefail
@@ -40,31 +41,45 @@ fi
 
 mkdir -p manuscript/snapshots
 
-# ---------- 2. Layer 1: canon.snapshot.md ----------
-CANON_SRC=(
+# ---------- 2. Layer 1: canon-core + canon-extended ----------
+# canon-core: 每章硬必需(硬事实 + 贯穿线 + 稳定事实), 体积 ~20KB
+CANON_CORE_SRC=(
   planning/core/canon.md
+  planning/story/master-case/four-lines.md
+  summaries/stable-facts-dashboard.md
+)
+
+# canon-extended: 按需使用(世界观背景 + README 结构), 体积 ~40KB
+CANON_EXT_SRC=(
   planning/core/concept.md
   planning/story/master-case/README.md
-  planning/story/master-case/four-lines.md
   planning/characters/README.md
   planning/characters/CAST_INDEX.md
   planning/systems/institutions/README.md
   planning/systems/power-system/README.md
-  summaries/stable-facts-dashboard.md
 )
 
-for f in "${CANON_SRC[@]}"; do
+for f in "${CANON_CORE_SRC[@]}" "${CANON_EXT_SRC[@]}"; do
   [[ -f "$f" ]] || { echo "missing required canon source: $f" >&2; exit 1; }
 done
 
 {
-  printf '# Canon snapshot (rebuilt %s)\n\n' "$(date -u +%FT%TZ)"
-  for f in "${CANON_SRC[@]}"; do
+  printf '# Canon core snapshot (rebuilt %s)\n\n' "$(date -u +%FT%TZ)"
+  for f in "${CANON_CORE_SRC[@]}"; do
     printf '\n## %s\n\n' "$f"
     cat "$f"
     printf '\n---\n'
   done
-} > manuscript/snapshots/canon.snapshot.md
+} > manuscript/snapshots/canon-core.snapshot.md
+
+{
+  printf '# Canon extended snapshot (rebuilt %s)\n\n' "$(date -u +%FT%TZ)"
+  for f in "${CANON_EXT_SRC[@]}"; do
+    printf '\n## %s\n\n' "$f"
+    cat "$f"
+    printf '\n---\n'
+  done
+} > manuscript/snapshots/canon-extended.snapshot.md
 
 # ---------- 3. Layer 2: vol<N>.snapshot.md ----------
 SEGMAP="planning/core/chapter-segment-map.md"
@@ -193,8 +208,10 @@ collect_segments() {
 } > manuscript/snapshots/${VOL}.snapshot.md
 
 # ---------- 4. Emit hashes for outline LLM ----------
-CANON_SHA=$(shasum -a 1 manuscript/snapshots/canon.snapshot.md | awk '{print $1}')
+CANON_CORE_SHA=$(shasum -a 1 manuscript/snapshots/canon-core.snapshot.md | awk '{print $1}')
+CANON_EXT_SHA=$(shasum -a 1 manuscript/snapshots/canon-extended.snapshot.md | awk '{print $1}')
 VOL_SHA=$(shasum -a 1 manuscript/snapshots/${VOL}.snapshot.md | awk '{print $1}')
-printf 'CANON_SHA=%s\n' "$CANON_SHA"
-printf 'VOL_SHA=%s\n'   "$VOL_SHA"
-printf 'VOL=%s\n'       "$VOL"
+printf 'CANON_CORE_SHA=%s\n' "$CANON_CORE_SHA"
+printf 'CANON_EXT_SHA=%s\n'  "$CANON_EXT_SHA"
+printf 'VOL_SHA=%s\n'        "$VOL_SHA"
+printf 'VOL=%s\n'            "$VOL"

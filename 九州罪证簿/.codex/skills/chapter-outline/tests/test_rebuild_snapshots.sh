@@ -102,10 +102,14 @@ test_basic_rebuild() {
 
   (cd "$ROOT" && bash .codex/skills/chapter-outline/rebuild_snapshots.sh ch009) >/dev/null
 
-  assert_file_exists "$ROOT/manuscript/snapshots/canon.snapshot.md"
+  assert_file_exists "$ROOT/manuscript/snapshots/canon-core.snapshot.md"
+  assert_file_exists "$ROOT/manuscript/snapshots/canon-extended.snapshot.md"
   assert_file_exists "$ROOT/manuscript/snapshots/vol1.snapshot.md"
-  assert_file_contains "$ROOT/manuscript/snapshots/canon.snapshot.md" "canon fixture"
-  assert_file_contains "$ROOT/manuscript/snapshots/canon.snapshot.md" "stable-facts fixture"
+  assert_file_contains "$ROOT/manuscript/snapshots/canon-core.snapshot.md" "canon fixture"
+  assert_file_contains "$ROOT/manuscript/snapshots/canon-core.snapshot.md" "stable-facts fixture"
+  assert_file_contains "$ROOT/manuscript/snapshots/canon-core.snapshot.md" "four-lines fixture"
+  assert_file_contains "$ROOT/manuscript/snapshots/canon-extended.snapshot.md" "concept fixture"
+  assert_file_contains "$ROOT/manuscript/snapshots/canon-extended.snapshot.md" "CAST_INDEX fixture"
   assert_file_contains "$ROOT/manuscript/snapshots/vol1.snapshot.md" "vol1 overview fixture"
   assert_file_contains "$ROOT/manuscript/snapshots/vol1.snapshot.md" "zuizheng fixture"
   assert_file_contains "$ROOT/manuscript/snapshots/vol1.snapshot.md" "night-library fixture"
@@ -124,16 +128,19 @@ test_idempotent() {
 
   (cd "$ROOT" && bash .codex/skills/chapter-outline/rebuild_snapshots.sh ch009) >/dev/null
 
-  local CANON_BODY1=$(tail -n +2 "$ROOT/manuscript/snapshots/canon.snapshot.md" | shasum -a 1 | awk '{print $1}')
+  local CANON_CORE_BODY1=$(tail -n +2 "$ROOT/manuscript/snapshots/canon-core.snapshot.md" | shasum -a 1 | awk '{print $1}')
+  local CANON_EXT_BODY1=$(tail -n +2 "$ROOT/manuscript/snapshots/canon-extended.snapshot.md" | shasum -a 1 | awk '{print $1}')
   local VOL_BODY1=$(tail -n +2 "$ROOT/manuscript/snapshots/vol1.snapshot.md" | shasum -a 1 | awk '{print $1}')
 
   sleep 1
   (cd "$ROOT" && bash .codex/skills/chapter-outline/rebuild_snapshots.sh ch009) >/dev/null
 
-  local CANON_BODY2=$(tail -n +2 "$ROOT/manuscript/snapshots/canon.snapshot.md" | shasum -a 1 | awk '{print $1}')
+  local CANON_CORE_BODY2=$(tail -n +2 "$ROOT/manuscript/snapshots/canon-core.snapshot.md" | shasum -a 1 | awk '{print $1}')
+  local CANON_EXT_BODY2=$(tail -n +2 "$ROOT/manuscript/snapshots/canon-extended.snapshot.md" | shasum -a 1 | awk '{print $1}')
   local VOL_BODY2=$(tail -n +2 "$ROOT/manuscript/snapshots/vol1.snapshot.md" | shasum -a 1 | awk '{print $1}')
 
-  [[ "$CANON_BODY1" == "$CANON_BODY2" ]] || fail "canon.snapshot.md body not idempotent"
+  [[ "$CANON_CORE_BODY1" == "$CANON_CORE_BODY2" ]] || fail "canon-core.snapshot.md body not idempotent"
+  [[ "$CANON_EXT_BODY1" == "$CANON_EXT_BODY2" ]] || fail "canon-extended.snapshot.md body not idempotent"
   [[ "$VOL_BODY1" == "$VOL_BODY2" ]] || fail "vol1.snapshot.md body not idempotent"
   pass "test_idempotent"
 }
@@ -172,9 +179,10 @@ test_stdout_hashes() {
   local OUT
   OUT=$(cd "$ROOT" && bash .codex/skills/chapter-outline/rebuild_snapshots.sh ch009)
 
-  echo "$OUT" | grep -qE '^CANON_SHA=[a-f0-9]{40}$' || fail "stdout missing CANON_SHA line"
-  echo "$OUT" | grep -qE '^VOL_SHA=[a-f0-9]{40}$'   || fail "stdout missing VOL_SHA line"
-  echo "$OUT" | grep -qE '^VOL=vol1$'               || fail "stdout missing VOL=vol1"
+  echo "$OUT" | grep -qE '^CANON_CORE_SHA=[a-f0-9]{40}$' || fail "stdout missing CANON_CORE_SHA line"
+  echo "$OUT" | grep -qE '^CANON_EXT_SHA=[a-f0-9]{40}$'  || fail "stdout missing CANON_EXT_SHA line"
+  echo "$OUT" | grep -qE '^VOL_SHA=[a-f0-9]{40}$'        || fail "stdout missing VOL_SHA line"
+  echo "$OUT" | grep -qE '^VOL=vol1$'                    || fail "stdout missing VOL=vol1"
   pass "test_stdout_hashes"
 }
 
