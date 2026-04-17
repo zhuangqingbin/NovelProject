@@ -45,7 +45,7 @@ test_success_three_paths() {
   make_good_fixture "$ROOT"
   local OUT
   OUT=$(cd "$ROOT" && bash .codex/skills/_shared/snapshot_gate.sh ch009 v1)
-  [[ "$(echo "$OUT" | wc -w)" == "3" ]] || fail "expected 3 paths on stdout, got: $OUT"
+  [[ "$(echo "$OUT" | wc -w | tr -d ' ')" == "3" ]] || fail "expected 3 paths on stdout, got: $OUT"
   echo "$OUT" | grep -Fq "canon.snapshot.md" || fail "stdout missing canon path"
   echo "$OUT" | grep -Fq "vol1.snapshot.md"  || fail "stdout missing vol path"
   echo "$OUT" | grep -Fq "outline_v1-context.md" || fail "stdout missing chapter-delta path"
