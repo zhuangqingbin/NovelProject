@@ -28,8 +28,9 @@
 │   ├── chapter-review/                # 章节统一评审与过稿判断
 │   ├── chapter-summary/               # 摘要与长线更新流程
 │   ├── chapter-pipeline/              # 整章自动化流水线
-│   └── _shared/                       # 多个核心 skill 共用的运行契约与输入基线
-│       └── context-baseline.md        # chapter-outline / chapter-draft / chapter-humanize / chapter-review / chapter-summary 共享基准输入
+│   └── _shared/                       # 多个核心 skill 共用的运行契约
+│       ├── guardrails.md              # 通则：硬数字、canonical 纪律、通用输出约束
+│       └── review-schema.md           # chapter-review 输出 JSON schema（供 review / summary 共同遵循）
 ├── planning/                          # 人工维护的事实性稳定层
 │   ├── README.md                      # planning 导航与文件分工
 │   ├── core/
@@ -68,6 +69,9 @@
 │   │   │   ├── version1-review.md
 │   │   │   └── ...
 │   └── chXXX.md                       # 本章正文定稿
+├── manuscript/snapshots/              # 分层 snapshot 缓存（pipeline 全自动生成，只机器写）
+│   ├── canon.snapshot.md              # Layer 1：全书硬事实（canon/concept/master-case README/four-lines/CAST_INDEX/systems README/stable-facts）
+│   └── vol<N>.snapshot.md             # Layer 2：本卷设定 + 近期动态（vol overview/chapters + segment 并集 + rolling-summary 近章/continuity 热区）
 ├── summaries/                         # 自动维护的连续性运行层
 │   ├── rolling-summary.md             # 全书逐章摘要
 │   ├── continuity-dashboard.md        # 长线、知识状态、修行边界合并面板
@@ -75,7 +79,7 @@
 │   ├── chapters_info.tsv              # 章节轻量索引表（字数 / 一句话简介 / 定稿评分等）
 │   ├── continuity-snapshots/          # continuity-dashboard 快照
 │   └── stable-facts-snapshots/        # stable-facts-dashboard 快照
-├── context/                           # 原始材料与临时上下文
+├── context/                           # 原始材料与临时上下文（作者私有，Pipeline 不碰）
 
 ```
 
@@ -164,7 +168,7 @@ summaries/
 ## 六、长期约束
 
 - `planning/` 是人工维护的事实性稳定层。
-- `.codex/skills/_shared/context-baseline.md` 定义 `chapter-outline`、`chapter-draft`、`chapter-humanize`、`chapter-review`、`chapter-summary` 的共享基准输入；五者都应先读此文件，再补各自专属输入。
+- `chapter-outline` 按 `.codex/skills/chapter-outline/read-protocol.md` 读取 `planning/` 与 `summaries/`，并把上下文机械拼接成 `manuscript/chapters/<chapter_id>/outlines/outline_vN-context.md` snapshot；`chapter-draft` / `chapter-review` / `chapter-summary` 只读该 snapshot，不回源 `planning/` 与 `summaries/`；`chapter-humanize` 只读当前版 `versionX-raw.md`。`.codex/skills/_shared/guardrails.md` 承担通则（硬数字、canonical 纪律、通用输出约束），`.codex/skills/_shared/review-schema.md` 定义 `chapter-review` 输出 JSON schema。
 - `planning/core/canon.md` 只收已锁基础事实、跨章节成立的长期判断与人工确认接入的稳定事实，不写章节流水、当前状态与连续性运行层进度，不由自动流程直接改写。
 - `rolling-summary.md` 在开写前允许为空；开写后按章节顺序维护。
 - `continuity-dashboard.md` 只写当前状态，不写章节流水账。
