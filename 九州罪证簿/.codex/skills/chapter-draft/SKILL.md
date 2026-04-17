@@ -8,6 +8,36 @@ description: >
 
 > 以批准版 `outline_vN.md` + `outline_vN-context.md`（snapshot）为唯一输入，输出 `manuscript/chapters/chXXX/proses/versionX-raw.md`。
 
+## 本阶段读取硬纪律（最高优先级，违反即 failed）
+
+> 本阶段的**第一条 shell 调用**必须是门禁：
+>
+> ```bash
+> read CANON VOL_CTX CH_CTX < <(bash .codex/skills/_shared/snapshot_gate.sh <chapter_id> v<N>)
+> ```
+>
+> 门禁成功 → `$CANON` / `$VOL_CTX` / `$CH_CTX` 三变量为允许读取的 planning/summaries 语境唯一路径。
+> 门禁失败（非 0 退出）→ 本阶段 failed，result JSON 的 `reason` 填 `gate_fail:<stderr 中 reason>`；**不得**尝试任何修补（手改 snapshot、绕过 gate 直读 planning 等均视为违规）。
+
+### 允许读取的路径
+
+- `$CANON`（= `manuscript/snapshots/canon.snapshot.md`）：整读允许（Layer 1 体积 ≤ 30KB）
+- `$VOL_CTX`（= `manuscript/snapshots/<vol>.snapshot.md`）：整读允许；或 `rg -n '^## '` 取锚点后 `sed -n` 局部读（Layer 2 体积 ≤ 40KB）
+- `$CH_CTX`（= `manuscript/chapters/<chapter_id>/outlines/outline_vN-context.md`）：整读允许（Layer 3 体积 ≤ 10KB）
+- `manuscript/chapters/<chapter_id>/outlines/outline_vN.md`（本章大纲）
+- 上一章定稿末尾 500-800 字（如存在；不读前章全文；不做全文 `rg`/`sed`/`cat`）
+- 同章 `proses/versionX-review.md`（revise v2+ 时回读）
+
+### 绝对禁止读取的路径
+
+- 任何 `planning/**` 直读：事实源由门禁提供的 `$CANON` / `$VOL_CTX` 覆盖
+- 任何 `summaries/**` 直读：同上
+- `manuscript/snapshots/` 下的**非门禁返回**的文件（例如其他卷 snapshot）
+- `context/`（作者私有空间）
+- 其他章节的 outline / snapshot / raw / anti / review / 定稿正文
+- 未来章节的任何产物
+- `../.codex/skills/` 下任何 SKILL.md 的整读（风格 skill 如 `cw-prose-writing` / `writer-chendong` 由 skill 机制自然加载，不得 `cat` / `sed` 整读进上下文）
+
 ## 输入
 
 - `outlines/outline_vN-context.md`（snapshot；结构见 `chapter-outline/read-protocol.md` §四）— planning/summaries 语境唯一来源
@@ -32,10 +62,10 @@ description: >
 7. 内存中完成全文预写 + 字数自校：
    - 字数口径：正文去所有换行 + 去标题行，按 Unicode 字符数统计；禁止 `awk length()`、`wc -c` 等字节口径
    - draft 安全区间：review 目标 `[x, y]` → draft `[x + (y-x)*0.1, y - (y-x)*0.1]`（例：`[3800, 5000]` → `[3920, 4880]`）
-   - 最多 5 轮内存自校：每轮按字数口径重新统计；低于下沿则补写，高于上沿则压缩；一旦落入区间立即停止
+   - **最多 2 轮内存自校**：每轮按字数口径重新统计；低于下沿则补写，高于上沿则压缩；一旦落入区间立即停止（曾设 5 轮，单章烧 ~80k token；2 轮可命中 95%+ 的目标区间，超界由 review 兜底裁决）
    - 每轮调整红线：补写限于既有场景加细节，不得新增场景或改节拍；压缩限于既有场景删冗句/并句，不得删节拍或合并场景
    - 全部自校在同一次 LLM 响应内完成；**不得先落盘再读回改**（违反 `_shared/guardrails.md` §三 canonical 纪律）
-   - 5 轮后仍超界仍正常落盘；由 humanize / review 按原流程处理，review 按 `metadata.body_word_count` 裁决
+   - 2 轮后仍超界仍正常落盘；由 humanize / review 按原流程处理，review 按 `metadata.body_word_count` 裁决
 8. 全文预写成形后一次性写入 `proses/versionX-raw.md`
 9. 落盘后只做一次轻量检查；不做写后多轮自校循环；不因疑似长短在 review 前开 `versionX+1-raw.md` 或追加第二次长度调整
 10. `versionX-raw.md` 是本轮唯一允许落盘的 raw 发布稿，不是试错草稿；当前版 raw 不成立时只能在内存中压缩重排后再写同一份；对应 review 生成前不得创建 `versionX+1-raw.md`

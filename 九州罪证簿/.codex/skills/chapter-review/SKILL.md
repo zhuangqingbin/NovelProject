@@ -8,6 +8,36 @@ description: >
 
 > 读取 `versionX-anti.md`，输出 `versionX-review.md`（评审报告 + JSON）。不改写 raw、anti、定稿或 summaries。
 
+## 本阶段读取硬纪律（最高优先级，违反即 failed）
+
+> 本阶段的**第一条 shell 调用**必须是门禁：
+>
+> ```bash
+> read CANON VOL_CTX CH_CTX < <(bash .codex/skills/_shared/snapshot_gate.sh <chapter_id> v<N>)
+> ```
+>
+> 门禁成功 → `$CANON` / `$VOL_CTX` / `$CH_CTX` 三变量为一致性判定的 ground truth。
+> 门禁失败 → 本阶段 failed，result JSON 的 `reason` 填 `gate_fail:<stderr 中 reason>`；**不得**以"校验一致性"为由回源 `planning/**` 或 `summaries/**`，也不得手工修补任一 snapshot 绕过 hash 漂移。
+
+### 允许读取的路径
+
+- `$CANON`（Layer 1）：整读，canon_break 判定基准 A
+- `$VOL_CTX`（Layer 2）：整读或锚点局部读，canon_break 判定基准 B
+- `$CH_CTX`（Layer 3）：整读，canon_break 判定基准 C
+- `manuscript/chapters/<chapter_id>/outlines/outline_vN.md`（本章大纲）
+- 评审对象 `manuscript/chapters/<chapter_id>/proses/versionX-anti.md`
+- 同章上一轮 `proses/versionX-review.md`（version2+ 回读）
+- 上一章定稿末尾 500-800 字（仅核衔接；不读前章全文；不做全文 `rg`/`sed`/`cat`）
+
+### 绝对禁止读取的路径
+
+- 任何 `planning/**` 直读：一致性校验只对照门禁返回的三层 snapshot 内抄录内容，不回源原文件
+- 任何 `summaries/**` 直读：事实源由 `$CANON` / `$VOL_CTX` 覆盖
+- `manuscript/snapshots/` 下的**非门禁返回**的文件
+- `context/`（作者私有）
+- 其他章节的 review / 评分 JSON / 定稿正文（包括"风格对标"式读取）
+- 未来章节的任何产物
+
 ## 输入
 
 - snapshot：`outlines/outline_vN-context.md`（planning/summaries 语境唯一来源；结构见 `chapter-outline/read-protocol.md` §四）

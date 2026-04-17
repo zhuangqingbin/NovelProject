@@ -9,6 +9,42 @@ description: >
 
 > 维护共享连续性上下文；只处理定稿正文，不处理草稿。
 
+## 本阶段读取硬纪律（最高优先级，违反即 failed）
+
+> 本阶段**主要事实源**是当前章 **批准版** `version<X>-review.md` 的 stable JSON 块与 `version<X>-anti.md`（正文复制用）。
+>
+> 三层 snapshot 通过 `_shared/snapshot_gate.sh` 门禁访问，**仅用于元数据校验**（head 级），不读正文。`summaries/**` 是本阶段的写入目标，锚点局部读 + `apply_patch` 写；`planning/**` 一律禁读。
+
+### 前置自检（任一失败即 failed）
+
+0. **门禁调用**：第一条 shell 必须是 `read CANON VOL_CTX CH_CTX < <(bash .codex/skills/_shared/snapshot_gate.sh <chapter_id> v<N>)`；失败填 `reason=gate_fail:<...>`
+1. `test -f version<X>-review.md` + `test -f version<X>-anti.md` — 缺失即 failed
+2. `rg -n '^```json' -A 200 version<X>-review.md` 截取 stable JSON；`schema_version` / `decision` / `metadata.chapter_id` 字段缺失即 failed
+
+### 允许的读取
+
+**当前章产物（本阶段核心）**
+- `version<X>-review.md`：整读允许（文件固定 ~5KB，stable JSON 是本阶段唯一可靠字段源）
+- `version<X>-anti.md`：允许 `head -n 3` 取标题 / 字数头；正文只在最终复制到定稿 `chXXX.md` 时一次性读入内存，不做"阅读理解"式重读
+
+**三层 snapshot（仅 head 元数据）**
+- `$CANON` / `$VOL_CTX` / `$CH_CTX`：仅 `head -n 20` 做元数据校验（如 `chapter_id` / `volume` / `outline_version`）
+- **禁止**整读三者正文段；事实由 review.md 的 stable JSON 覆盖
+
+**summaries 写入目标（锚点局部读 + apply_patch 写）**
+- `summaries/chapters_info.tsv`：允许 `tail -n 5`
+- `summaries/rolling-summary.md`：锚点使用 `## 读取约定` / `## 前情压缩` / `## 近章详细` / `### ch0NN`；只读要增量更新的节尾部 + 本章对应锚点段；**禁止** `sed -n '1,<N>p'`
+- `summaries/continuity-dashboard.md`：锚点使用 `## 热区` / `## 冷区`；默认只读 `热区` 尾部，命中旧贯穿线时才局部补读 `冷区`
+- `summaries/stable-facts-dashboard.md`：文件较短，允许一次读入内存；写仍走 `apply_patch`
+
+### 绝对禁止读取的路径
+
+- `planning/**`
+- `summaries/rolling-summary-snapshots/**` / `continuity-snapshots/**` / `stable-facts-snapshots/**`（历史快照，仅供人工回查）
+- 其他章节的 review / 评分 JSON / snapshot / raw / anti / 定稿正文
+- 本章旧版 `version<Y>-review.md`（Y ≠ 批准版 X）
+- 未来章节的任何产物
+
 ## 输入
 
 - snapshot：`outlines/outline_vN-context.md`（planning/summaries 硬边界来源，含卷号、制度术语、canon 硬约束、角色卡、summaries 现状）
@@ -37,11 +73,17 @@ snapshot 缺失视为 outline 阶段未完成，报错要求重跑 outline；本
 4. `chapters_info.tsv` 缺失时按流程创建（先写表头）
 5. 在内存中整理 4 份 dashboard + 定稿 `chXXX.md` 的最终文本
 6. 写入定稿正文时，body **直接从 `versionX-anti.md` 复制**；不经 review.md；**严禁**读前章 `chXXX-1.md` 或任何前章产物做"格式参考"（定稿结构固定：标题行 + 正文段落，无附录）
-7. 5 份产物用**一次 `apply_patch`** 一次性落盘：`rolling-summary.md`、`continuity-dashboard.md`、`stable-facts-dashboard.md`、`chapters_info.tsv`、`manuscript/chapters/chXXX.md`
-8. dashboard 落盘完成后，用 **`cp`** 从刚落盘的 3 份 dashboard 复制到对应 `*-snapshots/snapshot-after-chXXX.md`（3 条命令；目标目录不存在时先 `mkdir -p`）；**不走 `apply_patch`，不由模型生成内容**
-9. `cp` 失败即报错中断，由人工补救；**严禁**回退到"重写一份 snapshot"
-10. 任一文件落盘后本轮不再做 diff/cmp/tail/回读/二次修补
-11. 不处理 replace / rollback / rebuild_from_chXXX / 快照覆盖恢复 / 自动并入 `planning/`；同章已有旧记录或删章重同步时，先人工整理 `summaries/`
+7. **落盘按文件类型分流，最小化 LLM 输出 token**：
+   - **机械搬运（禁 `apply_patch`，必须走 shell）**：
+     - 定稿正文：`cp manuscript/chapters/chXXX/proses/versionX-anti.md manuscript/chapters/chXXX.md`
+     - 索引追加：`printf '%s\n' "<拼好的一行>" >> summaries/chapters_info.tsv`（首次创建文件时先 `printf` 表头再 append 行）
+   - **增量 LLM 编辑（`apply_patch`）**：仅 `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md`、`summaries/stable-facts-dashboard.md` 三个 dashboard
+     - 每文件 **最多 1 次 `apply_patch`**，每个 hunk **≤ 30 行**，整次调用总改动行 **≤ 80 行**
+     - 三文件改动可合并到同一次 `apply_patch` 调用以节省 token；但同一文件不得在本阶段被 `apply_patch` 二次
+   - **重试纪律**：`apply_patch` 任何失败 / 反馈不明 / 同 hash 重复出现 = 立即标记本阶段 failed，**严禁**用相同或近似内容再发一遍 patch（一次 ch008.md 重试 4 遍曾让 summary 阶段烧掉 ~40k token）
+8. dashboard / chXXX.md / chapters_info.tsv 全部落盘后，用**一次 shell 调用** `../scripts/archive_chapter.sh . chXXX`（cwd 为当前小说根）做归档：脚本负责 `mkdir -p` 三个 snapshot 目录 + 三次 `cp` + chapters_info.tsv 末行校验；**不走 `apply_patch`，不由模型生成 snapshot 内容**；脚本失败即报错中断，由人工补救；**严禁**回退到手工 `cp` 或重写 snapshot
+9. 任一文件落盘后本轮不再做 diff/cmp/tail/回读/二次修补；定稿 `chXXX.md` 与 `chapters_info.tsv` 落盘后亦禁止再 `apply_patch` 修饰
+10. 不处理 replace / rollback / rebuild_from_chXXX / 快照覆盖恢复 / 自动并入 `planning/`；同章已有旧记录或删章重同步时，先人工整理 `summaries/`
 
 ## 输出一：`summaries/rolling-summary.md`
 
