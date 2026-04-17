@@ -1,59 +1,45 @@
-# Outline 阶段读取协议与 Snapshot 产出规范
+# Outline 阶段读取协议与 Snapshot 产出规范（分层版）
 
-> 本文件定义 `chapter-outline` 阶段读取 `planning/` 与 `summaries/` 的协议，并规范每章 context snapshot 的产出形态。
-> 下游 `chapter-draft` / `chapter-review` / `chapter-summary` 不读本文件；它们只读 outline 阶段产出的 `outlines/outline_vN-context.md`。
-> `chapter-humanize` 既不读本文件也不读 snapshot，仅读 `versionX-raw.md` 完成语言层清洗（CLAUDE.md 随会话自然载入）。
+> 本文件定义 `chapter-outline` 阶段在分层 snapshot 架构下的读取规则、Layer 3 产出规范与失败处理。
+> 下游 `chapter-draft` / `chapter-review` / `chapter-summary` 通过 `_shared/snapshot_gate.sh` 访问 `$CANON` / `$VOL_CTX` / `$CH_CTX` 三层。
+> `chapter-humanize` 既不经门禁也不读三层，仅读 `versionX-raw.md`。
 
-## 一、`planning/` 基准输入
+## 一、输入语义（分层 snapshot）
 
-- `planning/story/outline.md`（瘦索引：全书通用规则 + 七卷索引表，约 100 行，整读一次即可）
-- `planning/story/outline_volumes/vol<当前卷>/overview.md`（当前卷卷级概述，整读）
-- `planning/story/outline_volumes/vol<当前卷>/chapters.md`（当前卷逐章大纲；默认只读当前章条目、前后各 `2` 章条目；仅 `vol1/chapters.md` 当前已建，其余卷开写时再建）
-- `planning/story/master-case/` 目录（必读 `README.md`；其他文件按 `chapter-segment-map.md` 当章条目读取；未登记时全量回退读目录下所有文件并 warn）
-- `planning/core/canon.md`
-- `planning/core/concept.md`
-- `planning/systems/institutions/` 目录（必读 `README.md`；其他文件按 `chapter-segment-map.md` 当章条目读取；未登记时全量回退并 warn）
-- `planning/systems/power-system/` 目录（必读 `README.md`；其他文件按 `chapter-segment-map.md` 当章条目读取；未登记时全量回退并 warn）
-- `planning/core/chapter-segment-map.md`（作为 planning 读取配置，每章先读对应行以决定上述三个目录读什么；不存在对应行时触发全量回退）
-- `planning/characters/README.md`
-- `planning/characters/CAST_INDEX.md`
+chapter-outline 阶段的 planning / summaries 输入**仅来自分层 snapshot**：
 
-## 二、`summaries/` 基准输入
+- **Layer 1**：`manuscript/snapshots/canon.snapshot.md`（全书硬事实）
+- **Layer 2**：`manuscript/snapshots/<vol>.snapshot.md`（本卷设定 + 近期动态）
+- **Layer 3**：`manuscript/chapters/<chapter_id>/outlines/outline_vN-context.md`（本阶段**产出**，见 §三）
 
-- `summaries/rolling-summary.md`（如存在）
-- `summaries/continuity-dashboard.md`（如存在）
-- `summaries/stable-facts-dashboard.md`（如存在）
+Layer 1 / 2 由 Step 0 `rebuild_snapshots.sh` 幂等重建；agent 本阶段**不得**直接读 `planning/**` 或 `summaries/**` 原文件。Layer 3 收录"本章增量"——全局/卷级未覆盖但本章需要的内容（本章出场角色卡、本章额外 segment 文件等）。
 
-## 三、读取规则
+## 二、读取规则
 
-1. 先读 `planning/`，再读 `summaries/`；不得跳过 `planning/` 用 `summaries/` 反推。
-2. `story/outline.md` 为瘦索引，默认整读一次（约 100 行）。当前卷卷级概述从 `outline_volumes/vol<当前卷>/overview.md` 整读；当前章逐章条目从 `outline_volumes/vol<当前卷>/chapters.md` 按"当前章 + 前后各 `2` 章"局部读取：先用 `rg -n '^## ch0*N' planning/story/outline_volumes/vol<N>/chapters.md` 定位章节标题行号，再用 `sed -n '<start>,<end>p'` 局部读取；严禁 `sed -n '1,260p' chapters.md` 这种"从头读 N 行"兜底式整读。跨卷回查只在用户明确要求、或当前章逻辑无法靠本卷 `overview.md` + 邻近章条目完成定位时才允许补读其他卷的 `overview.md`；仍不得整读其他卷 `chapters.md`。若目标卷 `chapters.md` 尚未建立，只读该卷 `overview.md` 即可，不要自行创建 `chapters.md`。
-3. `master-case/`（按分段目录规则读）、`canon.md`、`concept.md` 校正长线位置与硬边界；以原文件为硬约束，不凭摘要替代。
-4. `institutions/`、`power-system/`（按分段目录规则读）确认制度、卷宗流程、修行边界；以原文件为硬约束，不凭摘要替代。
-5. 读 `planning/characters/` 必须先看 `README.md`，通过 `CAST_INDEX.md` 做角色筛选；不得全量读取角色卡。
-6. `rolling-summary.md` 默认只读 `读取约定`、`前情压缩`、`近章详细`；禁止默认整读 `归档详细`，命中旧伏笔核验时只能按 `chapter_id` 定点回查。
-7. `continuity-dashboard.md` 默认只读热区；命中旧贯穿线、旧知识状态、旧能力边界时，才允许定点读取冷区。
-8. `stable-facts-dashboard.md` 可整读，但只补长期稳定约束；不覆盖 `planning/`。
-9. 同一章节内，只要某个文件已经按允许范围读取完成，后续只允许按命中条件做定点补读；不得扩大读取范围重读，也不得把局部回查升级成新的整文件重扫。
-10. 若必须回查，只能先定位章节标题、角色名、条目名或字段名，再做定点局部读取。
-11. 不得主动读取未来章节的 outline、raw、anti、review、正文定稿或摘要条目；不得沿用其他章节的临时记忆、评审意见或草稿措辞。
-12. `master-case/`、`institutions/`、`power-system/` 为**分段目录**，默认只读当前章在 `planning/core/chapter-segment-map.md` 中登记的文件；各目录的 `README.md` 为必读基线。
-13. `chapter-segment-map.md` 中未登记当前 `ch_id` 时，退化为全量读对应目录下全部文件（兜底），但必须在结论或产物的 warn 字段输出：`chXXX 未登记在 chapter-segment-map，本次全量回退读 planning/{master-case,institutions,power-system}`；该警告不影响 decision，但用户看到后应回填 map 条目。
+1. Step 0 shell 跑完后，先 `cat` 或 `head` 读取 Layer 1 / Layer 2。读完足以产出 `outline_vN.md` 的本章决策。
+2. Layer 1 体积 ≤ 30KB，**允许整读**（`cat` 或等价）。
+3. Layer 2 体积 ≤ 40KB，允许整读；如需锚点定位用 `rg -n '^## '` 取目录后 `sed -n` 局部读。
+4. Layer 3 由本阶段**生成**；生成后 `tail` / `head -n 20` 抽查结构，不做阅读理解式回读。
+5. **禁读路径（命中即本阶段 failed，必须在 snapshot `warnings` 自曝）**：
+   - `CLAUDE.md`（已随 session 自动载入）
+   - 任何 `planning/**`、`summaries/**` 原文件（事实源由 Layer 1/2 提供）
+   - `NovelProject/.codex/skills/**` 与 `NovelProject/.claude/skills/**`（跨小说通用 skill）
+   - `NovelTemplate/**`、兄弟小说目录（如 `掌诏/**`）
+   - 未来章节的任何产物
+   - `context/`（作者私有空间）
+   - `manuscript/snapshots/` 下**非当卷**的 `vol<M>.snapshot.md`
 
-## 四、Snapshot 产出规范
+## 三、Layer 3 产出规范
 
-本节定义 chapter-outline 阶段在完成 §一~§三 规定的读取后，如何落盘 per-chapter context snapshot，供下游 3 阶段（draft / review / summary）消费。
-
-### 4.1 文件位置与命名
+### 3.1 文件位置与命名
 
 - 路径：`manuscript/chapters/chXXX/outlines/outline_vN-context.md`
 - 与 `outline_vN.md` 1:1 绑定；outline 换版（v1 → v2）时 context 跟着换版
-- planning/summaries 编辑后不自动失效；需用户手动重跑 outline 才会更新 snapshot
-- **snapshot 一经落盘即被下游 stage 视为 ground truth**，强制消费该 snapshot 且不允许回源原 planning 文件；planning 漂移导致的事实偏差由用户在 outline 重跑时校正，snapshot 本身不保证与 planning 当前状态同步
+- **一经落盘下游视为 ground truth**，由下游 `snapshot_gate.sh` 做 hash 漂移校验
 
-### 4.2 文件结构
+### 3.2 文件结构
 
-固定为两段：头部元数据（**每行必须是 `<key>: <value>` 格式，可 grep 锁定；不要求严格 YAML 合法但要求字段名文字级稳定**） + 正文序列化。
+固定两段：头部元数据 + 正文。
 
 头部字段（全部必填）：
 
@@ -64,35 +50,30 @@ generated_by: chapter-outline
 generated_at: <ISO 8601 timestamp>
 outline_version: vN
 chapter_id: chXXX
-volume: <卷号数字>
+volume: <数字，例 1>
+global_snapshot_hash: <Step 0 stdout CANON_SHA 的值，40 hex>
+vol_snapshot_hash: <Step 0 stdout VOL_SHA 的值，40 hex>
 
 source_manifest:
-  - <path> (<range 说明>)
+  - <Layer 3 收录的文件路径> (<range 说明>)
   - ...
 
 warnings:
   - <string>  # 可能为空数组
 ```
 
-`source_manifest` 要求：每个条目写明"读了哪个文件的哪个范围"。range 说明用以下约定：
+`source_manifest` 要求：只列本 Layer 3 收录的 planning/** 文件（本章角色卡、segment-map 为本章追加但未进 Layer 2 的分段文件等），**不重复列出 Layer 1 / Layer 2 的源**。
 
-- `(full)`：整读
-- `(ch<start>-ch<end>)`：按章节范围
-- `(section: <heading>)`：按 heading 定位的段落
-- `(per segment-map)`：按 `chapter-segment-map.md` 登记选中的文件
-
-`warnings` 要求：记录 outline 读取过程中的所有异常，例如：
-
-- `ch<X> 未登记在 chapter-segment-map，本次全量回退读 planning/{master-case,institutions,power-system}`
+`warnings` 要求：记录读取过程中的异常，如：
 - `character card <name> not found`
+- `segment-map override: read planning/<path> outside listed entries because <reason>`
+- `ch<X> 未登记在 chapter-segment-map，本次全量回退`
 
-### 4.3 正文序列化规则：shell 机械拼接，禁止 LLM 生成内容
+### 3.3 正文序列化规则：shell 机械拼接
 
-**核心纪律**：头部之后（`---` 分隔之后）的全部文件抄录段**必须通过 shell `cat` / `sed` 命令机械拼接原文件产生，严禁 LLM 将读进来的文件内容再输出一遍当成正文写入**。
+头部之后（`---` 分隔之后）的文件抄录段**必须通过 shell `cat` / `sed` 命令机械拼接产生**，严禁 LLM 再输出一遍当正文。
 
-原因：snapshot 正文规模 80-150KB。走 LLM 输出 token 会让 outline 阶段慢 10x 以上、成本翻倍；机械拼接只花 shell I/O 时间，零 LLM 输出成本。
-
-每个文件段的结构：
+每段结构：
 
 ```
 ## <文件路径> (<range 说明>)
@@ -101,84 +82,62 @@ warnings:
 
 **硬约束**：
 
-1. 每段 heading（`## <文件路径> (<range 说明>)`）由 LLM 通过 `echo` 或 heredoc 写入，且与 `source_manifest` 条目文本**逐字一致**（路径、range 括号内容、空格都要对得上），下游 stage 可以 `grep` 同一字符串同时锚定 manifest 声明和正文位置
-2. heading 之后的文件内容**必须用 `cat <source> >> <snapshot>` 或 `sed -n '<a>,<b>p' <source> >> <snapshot>` 追加**；**禁止** LLM 重新键入、改写、润色、缩写、重排、解读、加注释；**禁止** 走 `apply_patch` / `Write` 反复覆盖 snapshot
-3. 只拼入 outline 实际读到的部分；未读到的部分不拼
-4. 各段之间用 `echo "" >> ...` + `echo "---" >> ...` + `echo "" >> ...` 三行分隔，顺序与 `source_manifest` 一致
-5. 拼接时的 cwd 就是 `九州罪证簿/`（与其他 shell 调用同），source 路径用仓库相对路径，snapshot 路径用 `manuscript/chapters/chXXX/outlines/outline_vN-context.md`
+1. 每段 heading（`## <文件路径> (<range 说明>)`）由 LLM 通过 `echo` 或 heredoc 写入，与 `source_manifest` 条目**逐字一致**
+2. heading 之后内容必须用 `cat <source> >> <snapshot>` 或 `sed -n '<a>,<b>p' <source> >> <snapshot>` 追加；禁止 LLM 重新键入 / 改写 / 缩写
+3. 各段之间用 `echo "" >> ...` + `echo "---" >> ...` + `echo "" >> ...` 三行分隔
+4. 拼接 cwd 为 `九州罪证簿/`；source 路径用仓库相对路径
 
-### 4.4 产出时机：两步工作流
+### 3.4 Layer 3 收录范围
 
-outline 完成 §一~§三 读取后，**先落 snapshot，再写大纲**，按两步产出 snapshot：
+只装以下内容（全局/卷级不覆盖的本章增量）：
+
+- 本章出场角色卡正文：从 `planning/characters/<name>.md` 拼入 2-4 份（依据 outline 本章出场清单）
+- `chapter-segment-map.md` 为本章追加登记但未进 Layer 2 的分段文件（少数越界情况）
+- 其他本章专属的 planning 小段引用
+
+**不再装**（已被 Layer 1/2 覆盖）：canon、concept、master-case README/four-lines、CAST_INDEX、systems README、outline 瘦索引、vol overview、vol chapters、stable-facts、rolling-summary 近章详细、continuity 热区。
+
+**Layer 3 目标体积 ≤ 10KB**；`wc -c` 超 15KB 视为收录越界。
+
+### 3.5 两步工作流
 
 **步骤 A：LLM 写头部骨架（~1KB）**
 
-用 `Write` / `apply_patch` 创建 `outlines/outline_vN-context.md`，只写入头部元数据 + 一个 `---` 分隔符：
+用 `Write` / `apply_patch` 创建 `outlines/outline_vN-context.md`，只写入头部元数据 + `---` 分隔符。头部 `volume` / `global_snapshot_hash` / `vol_snapshot_hash` 三字段**取自 Step 0 stdout 对应行的值**，不得留空或凭记忆填。
 
-```
-# chXXX context snapshot
+**步骤 B：shell 追加正文（~5-10KB，零 LLM 输出）**
 
-generated_by: chapter-outline
-generated_at: <ISO 8601 timestamp>
-outline_version: vN
-chapter_id: chXXX
-volume: <卷号>
-
-source_manifest:
-  - <path> (<range 说明>)
-  - ...
-
-warnings:
-  - <string>  # 可空
-
----
-```
-
-**步骤 B：shell 追加正文（~80-150KB，零 LLM 输出）**
-
-对 `source_manifest` 每个条目按顺序一次 shell 命令完成 heading + 内容 + 分隔符的追加。典型指令链：
+对 `source_manifest` 每个条目按顺序一次 shell 命令完成 heading + 内容 + 分隔符的追加。
 
 ```bash
 {
   echo ""
-  echo "## planning/story/outline.md (full)"
-  cat planning/story/outline.md
+  echo "## planning/characters/ning-wujiu.md (full)"
+  cat planning/characters/ning-wujiu.md
   echo ""
   echo "---"
   echo ""
-  echo "## planning/story/outline_volumes/vol1/overview.md (full)"
-  cat planning/story/outline_volumes/vol1/overview.md
-  echo ""
-  echo "---"
-  echo ""
-  echo "## planning/story/outline_volumes/vol1/chapters.md (ch004-ch008)"
-  sed -n '120,320p' planning/story/outline_volumes/vol1/chapters.md
-  echo ""
-  echo "---"
   # ... 每个 source_manifest 条目一段
-} >> manuscript/chapters/ch006/outlines/outline_v1-context.md
+} >> manuscript/chapters/chXXX/outlines/outline_vN-context.md
 ```
 
-局部读的文件用 `sed -n '<a>,<b>p' <source>` 替换 `cat`；character cards 等按 segment-map 选中的一批文件逐个拼接。多条命令可合并进同一个 `{ ... } >> <snapshot>` 组合，减少调用次数。
+### 3.6 共同纪律
 
-**步骤 A / B 共同纪律**：
+- 两份产物（`outline_vN.md` + `outline_vN-context.md`）同版本同批；**先 snapshot 后 outline**
+- 步骤 A 用**一次** Write/apply_patch（仅头部，~1KB）；步骤 B 一律用 shell append（`>>`）
+- **硬验收**：`outline_vN-context.md` 本阶段允许的 `apply_patch` / `Write` 调用总数 = **1**（步骤 A）；超过即视为失败，删除 snapshot 重做
+- 步骤 B 后 `wc -c` / `tail` 抽查；通过即视为 Layer 3 完成
 
-- 两份产物（`outline_vN.md` + `outline_vN-context.md`）同版本同批；**先 snapshot 后 outline**；只写头部不拼正文 / 只写 outline 不写 snapshot 均视为失败
-- 步骤 A 用一次性 Write；步骤 B 一律用 shell append（`>>`），**不得**用 `Write` 或 `apply_patch` 反复改写已落盘的 snapshot
-- 步骤 B 完成后立刻 `wc -c` 或 `tail` 抽查 snapshot 文件大小与末尾结构；通过即视为 snapshot 阶段完成，进入大纲写作
-
-### 4.5 同章改稿 v2+
-
-同章改稿（v1 → v2）时不重读 planning：
+### 3.7 同章改稿 v2+
 
 - `cp outline_vN-context.md outline_v(N+1)-context.md`
-- 只修头部 `outline_version` 与 `generated_at`；正文沿用 v1 snapshot
-- 再写 `outline_v(N+1).md`
+- 修头部 `outline_version` / `generated_at` / `global_snapshot_hash` / `vol_snapshot_hash`（后两者需重新跑 Step 0 取值）
+- 正文若 Layer 1/2 未变可沿用
 
-### 4.6 失败处理
+### 3.8 失败处理
 
-- outline 读 planning 时触发错误 → outline 阶段失败；两份文件都不落盘
-- 步骤 A 失败（头部写不出）→ outline 阶段失败；若已写部分需清除
-- 步骤 B 失败（某条 `cat` / `sed` 报错 / 文件不存在 / 权限）→ 不 append 任何内容到 snapshot；整个阶段失败；已写的头部 snapshot 删除
+- Step 0 `rebuild_snapshots.sh` 非 0 → outline 阶段 failed，reason `rebuild_snapshots_failed:<stderr 首行>`；两份产物都不落盘
+- 步骤 A 失败（头部写不出）→ outline 阶段 failed；已写部分清除
+- 步骤 B 失败（某条 `cat` / `sed` 报错）→ 不 append 任何内容；整阶段失败；已写头部删除
 - snapshot 全成但 outline 写失败 → snapshot 一并删除回滚
-- snapshot 生成后发现 planning 被改 → 不做检测；下游 stage 信任已落盘的 snapshot 为 ground truth，planning 漂移导致的不一致由用户负责判断是否手动重跑 outline
+- 下游门禁检测到 hash 漂移 → 由下游报 `gate_fail:canon_snapshot_drift` / `vol_snapshot_drift`，交用户手动重跑 outline 生成新 Layer 3 头部 hash
