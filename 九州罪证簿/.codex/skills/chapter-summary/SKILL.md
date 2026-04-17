@@ -13,7 +13,7 @@ description: >
 
 > 本阶段**主要事实源**是当前章 **批准版** `version<X>-review.md` 的 stable JSON 块与 `version<X>-anti.md`（正文复制用）。
 >
-> 三层 snapshot 通过 `_shared/snapshot_gate.sh` 门禁访问，**仅用于元数据校验**（head 级），不读正文。`summaries/**` 是本阶段的写入目标，锚点局部读 + `apply_patch` 写；`planning/**` 一律禁读。
+> 三层 snapshot 通过 `_shared/snapshot_gate.sh` 门禁访问，**仅用于元数据校验**（head 级），不读正文。`summaries/**` 是本阶段的写入目标，LLM **不直接写**，而是构造 `summary_apply.json` 由 `summary_apply.sh` 机械搬运；`planning/**` 一律禁读。
 
 ### 前置自检（任一失败即 failed）
 
@@ -31,11 +31,11 @@ description: >
 - `$CANON_CORE` / `$CANON_EXT` / `$VOL_CTX` / `$CH_CTX`：仅 `head -n 20` 做元数据校验（如 `chapter_id` / `volume` / `outline_version`）
 - **禁止**整读三者正文段；事实由 review.md 的 stable JSON 覆盖
 
-**summaries 写入目标（锚点局部读 + apply_patch 写）**
+**summaries 当前状态读取（LLM 只读，不直写；shell 由 summary_apply.sh 更新）**
 - `summaries/chapters_info.tsv`：允许 `tail -n 5`
 - `summaries/rolling-summary.md`：锚点使用 `## 读取约定` / `## 前情压缩` / `## 近章详细` / `### ch0NN`；只读要增量更新的节尾部 + 本章对应锚点段；**禁止** `sed -n '1,<N>p'`
 - `summaries/continuity-dashboard.md`：锚点使用 `## 热区` / `## 冷区`；默认只读 `热区` 尾部，命中旧贯穿线时才局部补读 `冷区`
-- `summaries/stable-facts-dashboard.md`：文件较短，允许一次读入内存；写仍走 `apply_patch`
+- `summaries/stable-facts-dashboard.md`：文件较短，允许一次读入内存掌握现状；写由 summary_apply.sh 完成
 
 ### 绝对禁止读取的路径
 
@@ -67,23 +67,52 @@ snapshot 缺失视为 outline 阶段未完成，报错要求重跑 outline；本
 
 ## 输出规则
 
-1. 读取 snapshot `outline_vN-context.md`
-2. 读取批准版 `versionX-anti.md`（正文+标题）与 `versionX-review.md`（评审+JSON），加上现有 `summaries/*`；正文/标题只从 anti 取，评分/metadata 只从 review.md 的 JSON 块取
-3. review.md 整读一次（结构短 ~5KB）；**不**用 `rg`/分段 `sed` 切 JSON 块（shell quoting 易触发循环失败）
-4. `chapters_info.tsv` 缺失时按流程创建（先写表头）
-5. 在内存中整理 4 份 dashboard + 定稿 `chXXX.md` 的最终文本
-6. 写入定稿正文时，body **直接从 `versionX-anti.md` 复制**；不经 review.md；**严禁**读前章 `chXXX-1.md` 或任何前章产物做"格式参考"（定稿结构固定：标题行 + 正文段落，无附录）
-7. **落盘按文件类型分流，最小化 LLM 输出 token**：
-   - **机械搬运（禁 `apply_patch`，必须走 shell）**：
-     - 定稿正文：`cp manuscript/chapters/chXXX/proses/versionX-anti.md manuscript/chapters/chXXX.md`
-     - 索引追加：`printf '%s\n' "<拼好的一行>" >> summaries/chapters_info.tsv`（首次创建文件时先 `printf` 表头再 append 行）
-   - **增量 LLM 编辑（`apply_patch`）**：仅 `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md`、`summaries/stable-facts-dashboard.md` 三个 dashboard
-     - 每文件 **最多 1 次 `apply_patch`**，每个 hunk **≤ 30 行**，整次调用总改动行 **≤ 80 行**
-     - 三文件改动可合并到同一次 `apply_patch` 调用以节省 token；但同一文件不得在本阶段被 `apply_patch` 二次
-   - **重试纪律**：`apply_patch` 任何失败 / 反馈不明 / 同 hash 重复出现 = 立即标记本阶段 failed，**严禁**用相同或近似内容再发一遍 patch（一次 ch008.md 重试 4 遍曾让 summary 阶段烧掉 ~40k token）
-8. dashboard / chXXX.md / chapters_info.tsv 全部落盘后，用**一次 shell 调用** `../scripts/archive_chapter.sh . chXXX`（cwd 为当前小说根）做归档：脚本负责 `mkdir -p` 三个 snapshot 目录 + 三次 `cp` + chapters_info.tsv 末行校验；**不走 `apply_patch`，不由模型生成 snapshot 内容**；脚本失败即报错中断，由人工补救；**严禁**回退到手工 `cp` 或重写 snapshot
-9. 任一文件落盘后本轮不再做 diff/cmp/tail/回读/二次修补；定稿 `chXXX.md` 与 `chapters_info.tsv` 落盘后亦禁止再 `apply_patch` 修饰
-10. 不处理 replace / rollback / rebuild_from_chXXX / 快照覆盖恢复 / 自动并入 `planning/`；同章已有旧记录或删章重同步时，先人工整理 `summaries/`
+1. 确认 4 元组门禁返回成功；缺失即 failed
+2. 读取批准版 `version<X>-anti.md`（head 取标题 + 末段用于质检）与 `version<X>-review.md`（整读 ~5KB）；metadata/评分从 review.md stable JSON 块提取
+3. review.md **整读一次**（结构短）；**不**用 `rg` / 分段 `sed` 切 JSON（shell quoting 易失败）
+4. 现有 `summaries/rolling-summary.md` / `continuity-dashboard.md` / `stable-facts-dashboard.md` 按 head / rg 锚点局部读取当前状态，掌握"本章后应更新哪些条目"
+5. 在内存中构造 **summary_apply.json**，字段定义：
+
+   ```json
+   {
+     "chapter_id": "ch009",
+     "volume": "第一卷",
+     "finalized_at": "<YYYY-MM-DD HH:MM:SS>",
+     "rolling_summary": {
+       "near_detail_entry": "### chXXX\n- 主要事件：...\n- 延续：...\n- 新立：...",
+       "prior_compression_override": null
+     },
+     "continuity_dashboard": {
+       "hot_upserts": [
+         {"key": "<条目 key，与现有条目的 '- <key>' 前缀精确匹配>", "body": "- <条目 key>：新状态正文"}
+       ],
+       "cold_downgrades": []
+     },
+     "stable_facts": {
+       "upserts": [
+         {"section": "制度 / 卷宗 / 归属", "label": "<标签>", "until": "chXXX", "sources": "ch00A, ch00B", "content": "...", "constraint": "...", "status": "待人工接入 planning", "note": ""}
+       ]
+     },
+     "chapters_info_row": "chXXX\\t<title>\\t<word_count>\\t<one_line_summary>\\t<volume>\\tv<N>\\t<article_score>\\t<decision>\\t<threshold>\\t<hard_blockers>\\t<major_risks>\\t<minor_risks>\\t<longline_focus>\\t<ending_hook>\\t<finalized_at>"
+   }
+   ```
+
+6. JSON 写到临时文件（`/tmp/summary_apply_<chapter_id>.json`），然后**单次 shell 调用**：
+
+   ```bash
+   bash .codex/skills/chapter-summary/summary_apply.sh /tmp/summary_apply_<chapter_id>.json
+   ```
+
+7. 成功条件：stdout 出 `summary_apply_ok:<chapter_id>`。失败：stderr 以 `summary_apply_failed:` 开头 → 本阶段 failed，`reason` 填 `summary_apply_failed:<step>:<detail>`
+
+8. **严禁以下行为**（违反即 failed，不得绕过）：
+   - 使用 `apply_patch` 编辑 `summaries/**` 或定稿 `chXXX.md`（summary_apply.sh 已做机械搬运）
+   - 手工 `cp` / `>>` 任何 summaries 目标或定稿
+   - 分多次调用 summary_apply.sh（必须一次性）
+   - `summary_apply_failed:` 后用相同或近似内容重试
+   - 本阶段完成后再做 `diff` / `cmp` / `tail` / 回读修饰
+
+9. 不处理 replace / rollback / rebuild_from_chXXX / 快照覆盖恢复 / 自动并入 `planning/`；同章已有旧记录或删章重同步时，先人工整理 `summaries/` 再重新触发本阶段
 
 ## 输出一：`summaries/rolling-summary.md`
 
