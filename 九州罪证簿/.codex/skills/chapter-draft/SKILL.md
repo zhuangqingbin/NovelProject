@@ -45,7 +45,7 @@ description: >
 - 本章出场角色卡：从 snapshot 抄录的 `planning/characters/<name>.md` 段读取，不打开原文件；大纲未列清单时回退到 `CAST_INDEX.md` 按关键词筛选，仍不全量读
 - 上一章定稿末尾 500-800 字（如存在；不读前章全文；不做全文 `rg`/`sed`/`cat`）
 - （version2+）同章上一轮 `proses/versionX-review.md`（主输入，不可跳过）
-- 执行硬数字与叙事/风格/修行/人物红线见 `_shared/guardrails.md` 与 `CLAUDE.md` §一~§七；本阶段通则见 `_shared/guardrails.md`
+- 执行硬数字与叙事/风格/修行/人物红线：`_shared/guardrails.md` 与 `CLAUDE.md` §一~§七——**后者 session 启动已自动载入，禁 `cat`/`sed`/`head` 重读**（违反即 failed，reason 填 `redundant_read_claude_md`）；本阶段通则见 `_shared/guardrails.md`
 
 **不读**：`planning/*`、`summaries/*`、其他章节的 `versionX-review.md` 或其附录；不预读 `chapter-review` / `chapter-summary`。
 

@@ -45,7 +45,7 @@ description: >
 - 章节级功能定位：本章批准版 `outlines/outline_vN.md`
 - 上一章定稿末尾 500-800 字（仅核衔接；不读前章全文；不做全文 `rg`/`sed`/`cat`）
 - （version2+）同章上一轮 `versionX-review.md`（生成 `上一版变化` 与 `previous_review_delta`，不得写成"无上一版可对照"）
-- 通则与执行硬数字见 `_shared/guardrails.md`；红线见 `CLAUDE.md` §一~§七
+- 通则与执行硬数字见 `_shared/guardrails.md`；红线在 `CLAUDE.md` §一~§七——**session 已自动载入，禁 `cat`/`sed`/`head` 重读**（违反即 failed，reason 填 `redundant_read_claude_md`）
 
 **不读**：`planning/*`、`summaries/*`、其他章节 review/附录/评分 JSON。snapshot 覆盖不足时记入 `major_risks`/`minor_risks` 的"snapshot 覆盖不足"字段，不回源，不升级为 hard_blocker（降级为 risk 让用户决定是否重拉 snapshot）。snapshot 缺失视为 outline 阶段未完成，报错要求重跑 outline；本阶段不回源 planning/summaries。
 

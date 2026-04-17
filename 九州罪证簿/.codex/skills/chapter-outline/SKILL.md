@@ -13,7 +13,7 @@ description: >
 - 读取协议与 snapshot 产出规范：`chapter-outline/read-protocol.md`（planning/summaries 读取范围、角色卡筛选、snapshot 结构、shell 机械拼接规则）
 - 上一章定稿末尾 500-800 字（仅核衔接，不读前章全文，不做全文 `rg`/`sed`/`cat`）
 - 本章出场角色卡：按 read-protocol 的角色读取规则补读
-- 执行硬数字（字数、场景节拍、推进条、钩子类型）见 `_shared/guardrails.md`；叙事 / 风格 / 修行 / 人物红线见 `CLAUDE.md` §一~§七
+- 执行硬数字（字数、场景节拍、推进条、钩子类型）见 `_shared/guardrails.md`；叙事 / 风格 / 修行 / 人物红线在 `CLAUDE.md` §一~§七——**session 启动已自动载入，禁止再用 `cat` / `sed` / `head` 重读该文件**（违反即 failed，reason 填 `redundant_read_claude_md`）
 
 ## 写前清单（首次进入本章强制全做）
 
