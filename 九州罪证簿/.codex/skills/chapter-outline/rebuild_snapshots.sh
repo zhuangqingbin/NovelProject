@@ -104,14 +104,48 @@ collect_segments() {
 {
   printf '# %s snapshot (rebuilt %s)\n\n' "${VOL}" "$(date -u +%FT%TZ)"
 
-  # 3.2.1 vol overview + chapters
-  for f in planning/story/outline_volumes/${VOL}/overview.md \
-           planning/story/outline_volumes/${VOL}/chapters.md; do
-    [[ -f "$f" ]] || { echo "missing vol source: $f" >&2; exit 1; }
-    printf '\n## %s\n\n' "$f"
-    cat "$f"
-    printf '\n---\n'
-  done
+  # 3.2.1 vol overview (full; ~7KB)
+  f="planning/story/outline_volumes/${VOL}/overview.md"
+  [[ -f "$f" ]] || { echo "missing vol source: $f" >&2; exit 1; }
+  printf '\n## %s\n\n' "$f"
+  cat "$f"
+  printf '\n---\n'
+
+  # 3.2.2 vol chapters: slice to the "act" (幕) covering current chapter
+  #       Preamble (up to first 幕) + matching act only. Fallback to full on match failure.
+  CH_NUM=$((10#${CHAPTER#ch}))
+  chapters_md="planning/story/outline_volumes/${VOL}/chapters.md"
+  [[ -f "$chapters_md" ]] || { echo "missing vol source: $chapters_md" >&2; exit 1; }
+
+  first_act_line=$(grep -nE '^####[[:space:]]+第.幕' "$chapters_md" 2>/dev/null | head -1 | cut -d: -f1 || true)
+  target_start=""; target_end=""
+  if [[ -n "$first_act_line" ]]; then
+    while IFS= read -r act_line_info; do
+      ln="${act_line_info%%:*}"
+      text="${act_line_info#*:}"
+      if [[ "$text" =~ ([0-9]+)[–-]([0-9]+) ]]; then
+        a="${BASH_REMATCH[1]}"; b="${BASH_REMATCH[2]}"
+        if (( CH_NUM >= a && CH_NUM <= b )); then
+          target_start="$ln"
+          break
+        fi
+      fi
+    done < <(grep -nE '^####[[:space:]]+第.幕' "$chapters_md")
+    if [[ -n "$target_start" ]]; then
+      target_end=$(awk -v s="$target_start" 'NR>s && /^####[[:space:]]+第.幕/{print NR-1; exit}' "$chapters_md")
+      [[ -z "$target_end" ]] && target_end=$(wc -l < "$chapters_md")
+    fi
+  fi
+
+  if [[ -n "$target_start" && -n "$target_end" ]]; then
+    printf '\n## %s (preamble + 幕 covering ch%03d)\n\n' "$chapters_md" "$CH_NUM"
+    sed -n "1,$((first_act_line - 1))p" "$chapters_md"
+    sed -n "${target_start},${target_end}p" "$chapters_md"
+  else
+    printf '\n## %s (full, 幕 slice failed)\n\n' "$chapters_md"
+    cat "$chapters_md"
+  fi
+  printf '\n---\n'
 
   # 3.2.2 master-case / institutions / power-system (volume union)
   for category in master-case institutions power-system; do
