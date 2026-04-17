@@ -111,41 +111,51 @@ collect_segments() {
   cat "$f"
   printf '\n---\n'
 
-  # 3.2.2 vol chapters: slice to the "act" (幕) covering current chapter
-  #       Preamble (up to first 幕) + matching act only. Fallback to full on match failure.
-  CH_NUM=$((10#${CHAPTER#ch}))
-  chapters_md="planning/story/outline_volumes/${VOL}/chapters.md"
-  [[ -f "$chapters_md" ]] || { echo "missing vol source: $chapters_md" >&2; exit 1; }
-
-  first_act_line=$(grep -nE '^####[[:space:]]+第.幕' "$chapters_md" 2>/dev/null | head -1 | cut -d: -f1 || true)
-  target_start=""; target_end=""
-  if [[ -n "$first_act_line" ]]; then
-    while IFS= read -r act_line_info; do
-      ln="${act_line_info%%:*}"
-      text="${act_line_info#*:}"
-      if [[ "$text" =~ ([0-9]+)[–-]([0-9]+) ]]; then
-        a="${BASH_REMATCH[1]}"; b="${BASH_REMATCH[2]}"
-        if (( CH_NUM >= a && CH_NUM <= b )); then
-          target_start="$ln"
-          break
-        fi
-      fi
-    done < <(grep -nE '^####[[:space:]]+第.幕' "$chapters_md")
-    if [[ -n "$target_start" ]]; then
-      target_end=$(awk -v s="$target_start" 'NR>s && /^####[[:space:]]+第.幕/{print NR-1; exit}' "$chapters_md")
-      [[ -z "$target_end" ]] && target_end=$(wc -l < "$chapters_md")
-    fi
-  fi
-
-  if [[ -n "$target_start" && -n "$target_end" ]]; then
-    printf '\n## %s (preamble + 幕 covering ch%03d)\n\n' "$chapters_md" "$CH_NUM"
-    sed -n "1,$((first_act_line - 1))p" "$chapters_md"
-    sed -n "${target_start},${target_end}p" "$chapters_md"
+  # 3.2.2 vol chapters (preferred): if chapters-table.md exists, use it.
+  #       Compact table maintained by author.
+  #       Fallback: act-based slice of chapters.md (3.2.3).
+  chapters_table="planning/story/outline_volumes/${VOL}/chapters-table.md"
+  if [[ -s "$chapters_table" ]]; then
+    printf '\n## %s (volume chapter index table)\n\n' "$chapters_table"
+    cat "$chapters_table"
+    printf '\n---\n'
   else
-    printf '\n## %s (full, 幕 slice failed)\n\n' "$chapters_md"
-    cat "$chapters_md"
+    # 3.2.3 Fallback: slice chapters.md to the "act" (幕) covering current chapter
+    #       Preamble (up to first 幕) + matching act only. Fallback to full on match failure.
+    CH_NUM=$((10#${CHAPTER#ch}))
+    chapters_md="planning/story/outline_volumes/${VOL}/chapters.md"
+    [[ -f "$chapters_md" ]] || { echo "missing vol source: $chapters_md" >&2; exit 1; }
+
+    first_act_line=$(grep -nE '^####[[:space:]]+第.幕' "$chapters_md" 2>/dev/null | head -1 | cut -d: -f1 || true)
+    target_start=""; target_end=""
+    if [[ -n "$first_act_line" ]]; then
+      while IFS= read -r act_line_info; do
+        ln="${act_line_info%%:*}"
+        text="${act_line_info#*:}"
+        if [[ "$text" =~ ([0-9]+)[–-]([0-9]+) ]]; then
+          a="${BASH_REMATCH[1]}"; b="${BASH_REMATCH[2]}"
+          if (( CH_NUM >= a && CH_NUM <= b )); then
+            target_start="$ln"
+            break
+          fi
+        fi
+      done < <(grep -nE '^####[[:space:]]+第.幕' "$chapters_md")
+      if [[ -n "$target_start" ]]; then
+        target_end=$(awk -v s="$target_start" 'NR>s && /^####[[:space:]]+第.幕/{print NR-1; exit}' "$chapters_md")
+        [[ -z "$target_end" ]] && target_end=$(wc -l < "$chapters_md")
+      fi
+    fi
+
+    if [[ -n "$target_start" && -n "$target_end" ]]; then
+      printf '\n## %s (preamble + 幕 covering ch%03d)\n\n' "$chapters_md" "$CH_NUM"
+      sed -n "1,$((first_act_line - 1))p" "$chapters_md"
+      sed -n "${target_start},${target_end}p" "$chapters_md"
+    else
+      printf '\n## %s (full, 幕 slice failed)\n\n' "$chapters_md"
+      cat "$chapters_md"
+    fi
+    printf '\n---\n'
   fi
-  printf '\n---\n'
 
   # 3.2.2 master-case / institutions / power-system (volume union)
   for category in master-case institutions power-system; do
