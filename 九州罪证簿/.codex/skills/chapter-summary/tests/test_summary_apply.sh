@@ -191,6 +191,409 @@ test_fail_missing_input() {
   pass "test_fail_missing_input"
 }
 
+# ---------------------------------------------------------------------------
+# Helpers for sliding archive tests
+# ---------------------------------------------------------------------------
+
+# zone_of_chapter: returns "near", "archive", or "none"
+zone_of_chapter() {
+  local file="$1" chid="$2"
+  local near_line archive_line ch_line
+  near_line=$(grep -n '^## 近章详细' "$file" | head -1 | cut -d: -f1)
+  archive_line=$(grep -n '^## 归档详细' "$file" | head -1 | cut -d: -f1)
+  ch_line=$(grep -n "^### ${chid}" "$file" | head -1 | cut -d: -f1)
+  [[ -z "$ch_line" ]] && { echo "none"; return; }
+  [[ -z "$near_line" || -z "$archive_line" ]] && { echo "none"; return; }
+  if (( ch_line > near_line && ch_line < archive_line )); then
+    echo "near"
+  elif (( ch_line > archive_line )); then
+    echo "archive"
+  else
+    echo "none"
+  fi
+}
+
+make_input_json_for() {
+  local ROOT="$1" chid="$2" entry="$3" prior_override="$4"
+  # Build JSON — use printf to avoid heredoc quoting pain
+  local prior_json
+  if [[ "$prior_override" == "null" ]]; then
+    prior_json="null"
+  else
+    # Escape double-quotes in override text
+    local escaped
+    escaped=$(printf '%s' "$prior_override" | sed 's/"/\\"/g')
+    prior_json="\"${escaped}\""
+  fi
+  cat > "$ROOT/input.json" <<EOF
+{
+  "chapter_id": "${chid}",
+  "volume": "第一卷",
+  "finalized_at": "2026-04-17 22:30:00",
+  "rolling_summary": {
+    "near_detail_entry": "${entry}",
+    "prior_compression_override": ${prior_json}
+  },
+  "continuity_dashboard": {
+    "hot_upserts": [],
+    "cold_downgrades": []
+  },
+  "stable_facts": {
+    "upserts": []
+  },
+  "chapters_info_row": "${chid}\t章节标题\t100\t一句话概括\t第一卷\tv1\t88\tpass\t86\t0\t1\t3\t被抹掉的人名链\t批印异常点\t2026-04-17 22:30:00"
+}
+EOF
+}
+
+setup_chapter_prose() {
+  local ROOT="$1" chid="$2"
+  mkdir -p "$ROOT/manuscript/chapters/${chid}/proses"
+  cat > "$ROOT/manuscript/chapters/${chid}/proses/version1-anti.md" <<EOF
+# ${chid} 标题
+正文内容
+EOF
+}
+
+# T1: rolling 中 0 章 → 添 ch001 → N=1 ≤5, all near, 归档占位
+test_sliding_T1_empty_rolling() {
+  local ROOT="$TMP_DIR/sT1"
+  setup_novel_fixture "$ROOT"
+  setup_chapter_prose "$ROOT" "ch001"
+  cat > "$ROOT/summaries/rolling-summary.md" <<'EOF'
+## 读取约定
+lorem
+
+## 前情压缩
+（暂无归档章节）
+
+## 近章详细
+
+## 归档详细
+（空）
+EOF
+  make_input_json_for "$ROOT" "ch001" "### ch001\n- 主要事件：T1 event" "null"
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/rolling-summary.md"
+  grep -Fq '## 近章详细' "$f" || fail "T1: missing 近章详细"
+  grep -Fq '## 归档详细' "$f" || fail "T1: missing 归档详细"
+  [[ "$(zone_of_chapter "$f" ch001)" == "near" ]] || fail "T1: ch001 should be in near zone"
+  # No chapter should be in archive zone
+  local archive_ch
+  archive_ch=$(awk '/^## 归档详细/{found=1; next} found && /^### ch/{print; exit}' "$f")
+  # archive section should have no ### ch entries (only placeholder text)
+  [[ -z "$archive_ch" ]] || fail "T1: unexpected chapter in archive: $archive_ch"
+  pass "test_sliding_T1_empty_rolling"
+}
+
+# T2: ch001-ch004 → 添 ch005 → N=5 ≤5, all near, no archive chapters
+test_sliding_T2_at_boundary() {
+  local ROOT="$TMP_DIR/sT2"
+  setup_novel_fixture "$ROOT"
+  setup_chapter_prose "$ROOT" "ch005"
+  cat > "$ROOT/summaries/rolling-summary.md" <<'EOF'
+## 读取约定
+lorem
+
+## 前情压缩
+（暂无归档章节）
+
+## 近章详细
+### ch001
+- 主要事件：占位 ch001
+### ch002
+- 主要事件：占位 ch002
+### ch003
+- 主要事件：占位 ch003
+### ch004
+- 主要事件：占位 ch004
+
+## 归档详细
+（空）
+EOF
+  make_input_json_for "$ROOT" "ch005" "### ch005\n- 主要事件：T2 event" "null"
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/rolling-summary.md"
+  for ch in ch001 ch002 ch003 ch004 ch005; do
+    [[ "$(zone_of_chapter "$f" $ch)" == "near" ]] || fail "T2: $ch should be in near zone"
+  done
+  local archive_ch
+  archive_ch=$(awk '/^## 归档详细/{found=1; next} found && /^### ch/{print; exit}' "$f")
+  [[ -z "$archive_ch" ]] || fail "T2: unexpected chapter in archive: $archive_ch"
+  pass "test_sliding_T2_at_boundary"
+}
+
+# T3: ch001-ch005 → 添 ch006 → 首次滑动: 归档=[ch001], 近章=[ch002-006]
+test_sliding_T3_first_slide() {
+  local ROOT="$TMP_DIR/sT3"
+  setup_novel_fixture "$ROOT"
+  setup_chapter_prose "$ROOT" "ch006"
+  cat > "$ROOT/summaries/rolling-summary.md" <<'EOF'
+## 读取约定
+lorem
+
+## 前情压缩（暂无归档章节）
+
+当前已定稿章节数未超过 5 章，暂不启用前情压缩。
+
+## 近章详细
+### ch001
+- 主要事件：占位 ch001
+### ch002
+- 主要事件：占位 ch002
+### ch003
+- 主要事件：占位 ch003
+### ch004
+- 主要事件：占位 ch004
+### ch005
+- 主要事件：占位 ch005
+
+## 归档详细
+当前已定稿章节数未超过 5 章，暂无归档详细。
+EOF
+  make_input_json_for "$ROOT" "ch006" "### ch006\n- 主要事件：T3 event" "null"
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/rolling-summary.md"
+  [[ "$(zone_of_chapter "$f" ch001)" == "archive" ]] || fail "T3: ch001 should be archived"
+  for ch in ch002 ch003 ch004 ch005 ch006; do
+    [[ "$(zone_of_chapter "$f" $ch)" == "near" ]] || fail "T3: $ch should be in near zone"
+  done
+  # 前情压缩 title should contain 归档章节：ch001-ch001
+  grep -Fq '归档章节：ch001-ch001' "$f" || fail "T3: prior title missing 归档章节：ch001-ch001"
+  pass "test_sliding_T3_first_slide"
+}
+
+# T4: existing archived ch001-ch003 + near ch004-ch008 → add ch009 → archive=[ch001-ch004], near=[ch005-ch009]
+test_sliding_T4_continuous() {
+  local ROOT="$TMP_DIR/sT4"
+  setup_novel_fixture "$ROOT"
+  # ch009 prose already set up by setup_novel_fixture
+  cat > "$ROOT/summaries/rolling-summary.md" <<'EOF'
+## 读取约定
+lorem
+
+## 前情压缩（归档章节：ch001-ch003）
+
+旧的前情压缩正文。
+
+## 近章详细
+### ch004
+- 主要事件：占位 ch004
+### ch005
+- 主要事件：占位 ch005
+### ch006
+- 主要事件：占位 ch006
+### ch007
+- 主要事件：占位 ch007
+### ch008
+- 主要事件：占位 ch008
+
+## 归档详细
+### ch001
+- 主要事件：归档 ch001
+### ch002
+- 主要事件：归档 ch002
+### ch003
+- 主要事件：归档 ch003
+EOF
+  make_input_json "$ROOT"
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/rolling-summary.md"
+  for ch in ch001 ch002 ch003 ch004; do
+    [[ "$(zone_of_chapter "$f" $ch)" == "archive" ]] || fail "T4: $ch should be archived"
+  done
+  for ch in ch005 ch006 ch007 ch008 ch009; do
+    [[ "$(zone_of_chapter "$f" $ch)" == "near" ]] || fail "T4: $ch should be in near zone"
+  done
+  grep -Fq '归档章节：ch001-ch004' "$f" || fail "T4: prior title missing 归档章节：ch001-ch004"
+  pass "test_sliding_T4_continuous"
+}
+
+# T5: 幂等 — T4 后再跑同 ch009 → 结果一致，不 double add
+test_sliding_T5_idempotent() {
+  local ROOT="$TMP_DIR/sT5"
+  setup_novel_fixture "$ROOT"
+  cat > "$ROOT/summaries/rolling-summary.md" <<'EOF'
+## 读取约定
+lorem
+
+## 前情压缩（归档章节：ch001-ch003）
+
+旧的前情压缩正文。
+
+## 近章详细
+### ch004
+- 主要事件：占位 ch004
+### ch005
+- 主要事件：占位 ch005
+### ch006
+- 主要事件：占位 ch006
+### ch007
+- 主要事件：占位 ch007
+### ch008
+- 主要事件：占位 ch008
+
+## 归档详细
+### ch001
+- 主要事件：归档 ch001
+### ch002
+- 主要事件：归档 ch002
+### ch003
+- 主要事件：归档 ch003
+EOF
+  make_input_json "$ROOT"
+  # Run twice
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/rolling-summary.md"
+  # ch009 should appear exactly once
+  local count
+  count=$(grep -c '^### ch009' "$f" || true)
+  [[ "$count" -eq 1 ]] || fail "T5: ch009 appears $count times (expected 1)"
+  for ch in ch001 ch002 ch003 ch004; do
+    [[ "$(zone_of_chapter "$f" $ch)" == "archive" ]] || fail "T5: $ch should be archived"
+  done
+  for ch in ch005 ch006 ch007 ch008 ch009; do
+    [[ "$(zone_of_chapter "$f" $ch)" == "near" ]] || fail "T5: $ch should be in near zone"
+  done
+  pass "test_sliding_T5_idempotent"
+}
+
+# T6: prior_compression_override 非空 → 前情压缩段使用传入文本
+test_sliding_T6_prior_override() {
+  local ROOT="$TMP_DIR/sT6"
+  setup_novel_fixture "$ROOT"
+  cat > "$ROOT/summaries/rolling-summary.md" <<'EOF'
+## 读取约定
+lorem
+
+## 前情压缩（归档章节：ch001-ch003）
+
+旧的前情压缩正文。
+
+## 近章详细
+### ch004
+- 主要事件：占位 ch004
+### ch005
+- 主要事件：占位 ch005
+### ch006
+- 主要事件：占位 ch006
+### ch007
+- 主要事件：占位 ch007
+### ch008
+- 主要事件：占位 ch008
+
+## 归档详细
+### ch001
+- 主要事件：归档 ch001
+### ch002
+- 主要事件：归档 ch002
+### ch003
+- 主要事件：归档 ch003
+EOF
+  make_input_json_for "$ROOT" "ch009" "### ch009\n- 主要事件：T6 event" "定制前情压缩正文 T6"
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/rolling-summary.md"
+  grep -Fq '定制前情压缩正文 T6' "$f" || fail "T6: prior override text missing"
+  # old prior body should be gone
+  grep -Fq '旧的前情压缩正文' "$f" && fail "T6: old prior body should be replaced" || true
+  pass "test_sliding_T6_prior_override"
+}
+
+# T7: prior_compression_override null + existing archive → prior section 沿用现有正文
+test_sliding_T7_prior_preserve() {
+  local ROOT="$TMP_DIR/sT7"
+  setup_novel_fixture "$ROOT"
+  cat > "$ROOT/summaries/rolling-summary.md" <<'EOF'
+## 读取约定
+lorem
+
+## 前情压缩（归档章节：ch001-ch003）
+
+保留的前情压缩正文。
+
+## 近章详细
+### ch004
+- 主要事件：占位 ch004
+### ch005
+- 主要事件：占位 ch005
+### ch006
+- 主要事件：占位 ch006
+### ch007
+- 主要事件：占位 ch007
+### ch008
+- 主要事件：占位 ch008
+
+## 归档详细
+### ch001
+- 主要事件：归档 ch001
+### ch002
+- 主要事件：归档 ch002
+### ch003
+- 主要事件：归档 ch003
+EOF
+  make_input_json_for "$ROOT" "ch009" "### ch009\n- 主要事件：T7 event" "null"
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/rolling-summary.md"
+  grep -Fq '保留的前情压缩正文' "$f" || fail "T7: existing prior body should be preserved"
+  # title range should be updated to ch001-ch004
+  grep -Fq '归档章节：ch001-ch004' "$f" || fail "T7: prior title range not updated"
+  pass "test_sliding_T7_prior_preserve"
+}
+
+# T8: 非连续章号 ch003,ch005,ch008 → 添 ch010 → N=4 ≤5, all near
+test_sliding_T8_nonconsecutive() {
+  local ROOT="$TMP_DIR/sT8"
+  setup_novel_fixture "$ROOT"
+  setup_chapter_prose "$ROOT" "ch010"
+  cat > "$ROOT/summaries/rolling-summary.md" <<'EOF'
+## 读取约定
+lorem
+
+## 前情压缩（暂无归档章节）
+
+当前已定稿章节数未超过 5 章，暂不启用前情压缩。
+
+## 近章详细
+### ch003
+- 主要事件：占位 ch003
+### ch005
+- 主要事件：占位 ch005
+### ch008
+- 主要事件：占位 ch008
+
+## 归档详细
+当前已定稿章节数未超过 5 章，暂无归档详细。
+EOF
+  make_input_json_for "$ROOT" "ch010" "### ch010\n- 主要事件：T8 event" "null"
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/rolling-summary.md"
+  # N=4 ≤ 5: all near
+  for ch in ch003 ch005 ch008 ch010; do
+    [[ "$(zone_of_chapter "$f" $ch)" == "near" ]] || fail "T8: $ch should be in near zone"
+  done
+  # Verify ascending order in near section: ch003 before ch005 before ch008 before ch010
+  local l3 l5 l8 l10
+  l3=$(grep -n '^### ch003' "$f" | head -1 | cut -d: -f1)
+  l5=$(grep -n '^### ch005' "$f" | head -1 | cut -d: -f1)
+  l8=$(grep -n '^### ch008' "$f" | head -1 | cut -d: -f1)
+  l10=$(grep -n '^### ch010' "$f" | head -1 | cut -d: -f1)
+  (( l3 < l5 && l5 < l8 && l8 < l10 )) || fail "T8: chapters not in ascending order"
+  # No archive chapters
+  local archive_ch
+  archive_ch=$(awk '/^## 归档详细/{found=1; next} found && /^### ch/{print; exit}' "$f")
+  [[ -z "$archive_ch" ]] || fail "T8: unexpected chapter in archive: $archive_ch"
+  pass "test_sliding_T8_nonconsecutive"
+}
+
 echo "=== test_summary_apply.sh ==="
 test_rolling_summary_near_detail
 test_continuity_hot_upsert
@@ -199,4 +602,12 @@ test_chapters_info_append
 test_finalized_chapter_copy
 test_archive_snapshots_created
 test_fail_missing_input
+test_sliding_T1_empty_rolling
+test_sliding_T2_at_boundary
+test_sliding_T3_first_slide
+test_sliding_T4_continuous
+test_sliding_T5_idempotent
+test_sliding_T6_prior_override
+test_sliding_T7_prior_preserve
+test_sliding_T8_nonconsecutive
 echo "=== ALL PASS ==="
