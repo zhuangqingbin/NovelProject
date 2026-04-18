@@ -12,5 +12,5 @@ if [[ ! -x "$CORE_SCRIPT" ]]; then
 fi
 
 NOVEL_PROJECT_ROOT="$NOVEL_ROOT" \
-NOVEL_RUN_BASE_DIR="$SCRIPT_DIR/.runs" \
+NOVEL_RUN_BASE_DIR="$NOVEL_ROOT/manuscript/logs" \
 exec "$CORE_SCRIPT" "$@"
