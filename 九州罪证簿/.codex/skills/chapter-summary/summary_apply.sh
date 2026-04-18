@@ -23,30 +23,215 @@ if [[ ! -f "$ANTI" ]]; then
 fi
 [[ -s "$ANTI" ]] || { echo "summary_apply_failed:anti_missing:$ANTI" >&2; exit 1; }
 
-# 1. rolling-summary: near-detail append
+# ---------------------------------------------------------------------------
+# rebuild_rolling_summary <chapter_id> <new_entry> <prior_override_or_empty>
+#
+# Reads $ROLLING, merges all existing ### chNNN blocks with the new entry,
+# sorts by chapter id, applies the 5-chapter sliding window, and rewrites
+# $ROLLING with the canonical structure defined in spec §II.2.
+# bash 3.2 compatible (no associative arrays; uses tmp dir as a map).
+# ---------------------------------------------------------------------------
+rebuild_rolling_summary() {
+  local chapter_id="$1"
+  local new_entry="$2"
+  local prior_override="$3"
+
+  local blk_dir
+  blk_dir="$(mktemp -d)"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$blk_dir'" RETURN
+
+  # ---- 1. Parse existing ### chNNN blocks from $ROLLING ----
+  # Each block: from "^### chNNN" to (next "^### ch" or "^## " or EOF), exclusive.
+  # Write each block to $blk_dir/<id>.md
+  if [[ -f "$ROLLING" ]]; then
+    awk '
+      /^### ch[0-9][0-9][0-9]/ {
+        if (cur_id != "") {
+          # flush previous block (strip trailing blank lines)
+          out = ""
+          for (i = 1; i <= n; i++) out = out lines[i] "\n"
+          print out > (blk_dir "/" cur_id ".md")
+        }
+        cur_id = substr($0, 5, 6)   # "chNNN"
+        n = 1; lines[1] = $0
+        next
+      }
+      cur_id != "" && /^## / {
+        # hit next section header — flush and stop collecting
+        out = ""
+        for (i = 1; i <= n; i++) out = out lines[i] "\n"
+        print out > (blk_dir "/" cur_id ".md")
+        cur_id = ""
+        n = 0
+        next
+      }
+      cur_id != "" {
+        n++; lines[n] = $0
+        next
+      }
+    ' blk_dir="$blk_dir" "$ROLLING"
+    # flush last block if file ended while inside a block
+    # (awk END block handles this inline above — but awk print in END needs the
+    #  variable in scope; rewrite with a simpler two-pass approach below if needed)
+  fi
+
+  # awk above may not flush the last block when EOF is reached inside a block.
+  # Use a second awk pass dedicated to the last block only if blk_dir is missing it.
+  if [[ -f "$ROLLING" ]]; then
+    awk '
+      /^### ch[0-9][0-9][0-9]/ {
+        if (cur_id != "") {
+          # not the last — already handled; reset
+        }
+        cur_id = substr($0, 5, 6)
+        n = 1; lines[1] = $0
+        next
+      }
+      cur_id != "" && /^## / {
+        cur_id = ""; n = 0; next
+      }
+      cur_id != "" { n++; lines[n] = $0; next }
+      END {
+        if (cur_id != "") {
+          out = ""
+          for (i = 1; i <= n; i++) out = out lines[i] "\n"
+          printf "%s", out > (blk_dir "/" cur_id ".md")
+        }
+      }
+    ' blk_dir="$blk_dir" "$ROLLING"
+  fi
+
+  # ---- 2. Parse existing ## 前情压缩 body (for null-override preserve) ----
+  local existing_prior=""
+  if [[ -f "$ROLLING" ]]; then
+    existing_prior="$(awk '
+      /^## 前情压缩/ { in_block=1; next }
+      in_block && /^## /  { exit }
+      in_block { print }
+    ' "$ROLLING" | sed '/[^[:space:]]/,$!d' | sed -e 's/[[:space:]]*$//')"
+  fi
+
+  # ---- 3. Parse existing ## 读取约定 body ----
+  local convention_body=""
+  if [[ -f "$ROLLING" ]]; then
+    convention_body="$(awk '
+      /^## 读取约定/ { in_block=1; next }
+      in_block && /^## / { exit }
+      in_block { print }
+    ' "$ROLLING")"
+  fi
+
+  # ---- 4. Upsert new entry (overwrite same id → idempotency) ----
+  printf '%s\n' "$new_entry" > "$blk_dir/${chapter_id}.md"
+
+  # ---- 5. Collect and sort all ids ----
+  local sorted_ids_file
+  sorted_ids_file="$(mktemp)"
+  # shellcheck disable=SC2064
+  trap "rm -f '$sorted_ids_file'; rm -rf '$blk_dir'" RETURN
+
+  # List ch*.md files → extract id → sort -V
+  for f in "$blk_dir"/ch*.md; do
+    [[ -f "$f" ]] || continue
+    basename "$f" .md
+  done | sort -V > "$sorted_ids_file"
+
+  local total
+  total=$(wc -l < "$sorted_ids_file" | tr -d ' ')
+
+  # ---- 6. Compute zones ----
+  local archive_count near_count
+  if (( total > 5 )); then
+    archive_count=$(( total - 5 ))
+    near_count=5
+  else
+    archive_count=0
+    near_count=$total
+  fi
+
+  # Read sorted ids into positional-safe variables via temp arrays
+  # bash 3.2: read into array with mapfile-free approach
+  local all_ids=()
+  while IFS= read -r id; do
+    [[ -n "$id" ]] && all_ids+=("$id")
+  done < "$sorted_ids_file"
+  rm -f "$sorted_ids_file"
+
+  local archive_ids=()
+  local near_ids=()
+  local i
+  for (( i=0; i<archive_count; i++ )); do
+    archive_ids+=("${all_ids[$i]}")
+  done
+  for (( i=archive_count; i<total; i++ )); do
+    near_ids+=("${all_ids[$i]}")
+  done
+
+  # ---- 7. Build prior section ----
+  local prior_title prior_body
+  if (( archive_count == 0 )); then
+    prior_title="## 前情压缩（暂无归档章节）"
+    prior_body="当前已定稿章节数未超过 5 章，暂不启用前情压缩。"
+  else
+    local arch_first arch_last
+    arch_first="${archive_ids[0]}"
+    arch_last="${archive_ids[$(( archive_count - 1 ))]}"
+    prior_title="## 前情压缩（归档章节：${arch_first}-${arch_last}）"
+    if [[ -n "$prior_override" && "$prior_override" != "null" ]]; then
+      prior_body="$prior_override"
+    elif [[ -n "$existing_prior" ]]; then
+      prior_body="$existing_prior"
+    else
+      prior_body="（前情压缩待补）"
+    fi
+  fi
+
+  # ---- 8. Build archive section body ----
+  local archive_section
+  if (( archive_count == 0 )); then
+    archive_section="当前已定稿章节数未超过 5 章，暂无归档详细。"
+  else
+    archive_section=""
+    for id in "${archive_ids[@]}"; do
+      local blk
+      blk="$(cat "$blk_dir/${id}.md")"
+      # strip trailing newlines then add exactly one blank line separator
+      blk="${blk%$'\n'}"
+      archive_section="${archive_section}${blk}"$'\n\n'
+    done
+    # strip final trailing newline pair
+    archive_section="${archive_section%$'\n\n'}"
+  fi
+
+  # ---- 9. Write canonical rolling-summary.md ----
+  local tmp_out
+  tmp_out="$(mktemp)"
+
+  {
+    printf '## 读取约定\n'
+    printf '%s\n' "$convention_body"
+    printf '\n%s\n' "$prior_title"
+    printf '\n%s\n' "$prior_body"
+    printf '\n## 近章详细\n'
+    for id in "${near_ids[@]}"; do
+      printf '\n'
+      cat "$blk_dir/${id}.md"
+    done
+    printf '\n## 归档详细\n\n'
+    printf '%s\n' "$archive_section"
+  } > "$tmp_out"
+
+  mv "$tmp_out" "$ROLLING" \
+    || { echo "summary_apply_failed:rolling_rebuild:mv_failed" >&2; exit 1; }
+}
+
+# 1. rolling-summary: rebuild with sliding archive
 NEAR_ENTRY=$(jq -r '.rolling_summary.near_detail_entry // ""' "$INPUT")
 PRIOR_OVERRIDE=$(jq -r '.rolling_summary.prior_compression_override // ""' "$INPUT")
 
 if [[ -n "$NEAR_ENTRY" ]]; then
-  ARCHIVE_LN=$(grep -n '^## 归档详细' "$ROLLING" | head -1 | cut -d: -f1 || true)
-  if [[ -n "$ARCHIVE_LN" ]]; then
-    INSERT_LN=$((ARCHIVE_LN - 1))
-    tmp="$(mktemp)"
-    { sed -n "1,${INSERT_LN}p" "$ROLLING"; printf '%s\n\n' "$NEAR_ENTRY"; sed -n "${ARCHIVE_LN},\$p" "$ROLLING"; } > "$tmp"
-    mv "$tmp" "$ROLLING"
-  else
-    printf '\n%s\n' "$NEAR_ENTRY" >> "$ROLLING"
-  fi
-fi
-
-if [[ -n "$PRIOR_OVERRIDE" && "$PRIOR_OVERRIDE" != "null" ]]; then
-  tmp="$(mktemp)"
-  awk -v ov="$PRIOR_OVERRIDE" '
-    /^## 前情压缩/ { print; print ""; print ov; in_block=1; next }
-    in_block && /^## / { in_block=0 }
-    !in_block { print }
-  ' "$ROLLING" > "$tmp"
-  mv "$tmp" "$ROLLING"
+  rebuild_rolling_summary "$CHAPTER" "$NEAR_ENTRY" "$PRIOR_OVERRIDE"
 fi
 
 # 2. continuity: hot upserts + cold downgrades
