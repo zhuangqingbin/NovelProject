@@ -10,7 +10,7 @@
 | 文件 | 作用 | 新书是否必须 |
 |------|------|:---:|
 | `CLAUDE.md` | **本书专属写作规则**。定义题材定位、叙事规则、制度红线、人物红线、反 AI 腔清单、术语统一表等。Claude 进入本目录后优先读取此文件，所有写作行为以此为准。 | 是 |
-| `AGENTS.md` | **本书流程与文件约定**。定义文件位置、章节产物命名、任务路由（写章节 → `chapter-writer`；审章节 → `chapter-review`；更新摘要 → `summary-updater`）、冲突处理优先级。不负责写法判断。 | 是 |
+| `AGENTS.md` | **本书流程与文件约定**。定义文件位置、章节产物命名、任务路由（大纲 → `chapter-outline`；正文原稿 → `chapter-draft`；清洗 → `chapter-humanize`；审章节 → `chapter-review`；更新摘要 → `chapter-summary`；整章自动化 → `chapter-pipeline`）、冲突处理优先级。不负责写法判断。 | 是 |
 | `README.md` | 本文件。项目目录说明，供新书参考。 | 否 |
 
 ### CLAUDE.md 与 AGENTS.md 的分工
@@ -154,10 +154,17 @@ brainstorm → outline → raw → anti → review → [不合格则回 outline 
 
 | 文件/目录 | 作用 |
 |-----------|------|
-| `run_chapters.sh` | 本书的批量章节处理入口。接受起止章节号参数，内部会调用根目录共享 runner，但强制把 Codex 的工作根固定在当前小说目录，避免不同小说混用上下文。 |
+| `run_chapters.sh` | 本书的批量章节处理入口。接受起止章节号参数，并可选传入 `--effort low|medium|high|xhigh` 控制整章执行的 reasoning effort；内部会调用根目录共享 runner，但强制把 Codex 的工作根固定在当前小说目录，避免不同小说混用上下文。 |
 | `.runs/` | 脚本运行记录。每次运行自动生成一个带时间戳的子目录（如 `0409182734_24-50`），内含每章的 prompt、result、stdout log 和汇总 report。 |
 
 共享脚本测试统一放在仓库根目录 [scripts/test/run_chapters_test.sh](/Users/qingbin.zhuang/Personal/NovelProject/scripts/test/run_chapters_test.sh)。
+
+常用示例：
+
+```bash
+./scripts/run_chapters.sh 9 10
+./scripts/run_chapters.sh 9 10 --effort high
+```
 
 ### .runs/ 子目录结构
 
@@ -195,9 +202,12 @@ chapter	tokens	input	output	status	rounds	elapsed	reason	skills
 
 | Skill 目录 | 作用 | 触发方式 |
 |-------------|------|---------|
-| `chapter-writer/` | **章节生成流程**。定义写章节时的读取清单、补读条件、生成顺序（brainstorm → outline → raw → anti → review）、定稿后联动更新。 | 用户说"写第 X 章 / 续写 / 重做大纲"时自动路由。 |
+| `chapter-outline/` | **章节大纲阶段**。定义本章大纲的读取清单、脑暴方式、版本冻结与用户确认门禁。 | 用户说"写第 X 章大纲 / 重做大纲"时自动路由。 |
+| `chapter-draft/` | **正文原稿阶段**。定义基于批准版大纲生成 `versionX-raw.md` 的规则。 | 用户说"写第 X 章正文草稿 / 续写草稿"时自动路由。 |
+| `chapter-humanize/` | **去 AI 清洗阶段**。定义 `versionX-raw.md -> versionX-anti.md` 的去 AI 味约束。 | 用户说"去 AI / 清洗这一版正文"时自动路由。 |
 | `chapter-review/` | **章节评审与过稿判断**。定义评审维度（一致性、红线、节奏、人物声音等）、评分标准、过稿阈值。 | 用户说"审 / review / 打分 / 过稿判断"时自动路由。 |
-| `summary-updater/` | **摘要与连续性更新流程**。定义 `rolling-summary.md` 追加格式、`continuity-dashboard.md` 更新逻辑、快照回退规则。 | 用户说"更新摘要 / 同步进度 / 更新长线"时自动路由。 |
+| `chapter-summary/` | **摘要与连续性更新流程**。定义 `rolling-summary.md` 追加格式、`continuity-dashboard.md` 更新逻辑、快照留档规则。 | 用户说"更新摘要 / 同步进度 / 更新长线"时自动路由。 |
+| `chapter-pipeline/` | **整章自动化总控**。定义 preset、阶段门禁、断点续跑与自动重试规则。 | 用户说"自动跑一章 / 跑流水线 / 用 preset 跑 chXXX"时自动路由。 |
 
 ---
 

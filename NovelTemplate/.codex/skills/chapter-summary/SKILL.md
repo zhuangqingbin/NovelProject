@@ -15,8 +15,9 @@ description: 在章节定稿后，增量更新 rolling summary、continuity dash
 
 ## 本 skill 专属输入
 
-- 批准版评审稿：`manuscript/chapters/chXXX/proses/versionX-review.md`
-- 从批准版 review 中只需读取以下核心字段（不需整读）：
+- 批准版正文冻结稿：`manuscript/chapters/chXXX/proses/versionX-anti.md`（**唯一正文来源**，含标题；写 `chXXX.md` 定稿正文直接从此文件复制）
+- 批准版评审稿：`manuscript/chapters/chXXX/proses/versionX-review.md`（**只含评审报告 + JSON**，自 review 骨架变更后不再含 anti 正文）
+- 从批准版 review 中只需读取以下核心字段（review.md 本身已短；整读即可，无需 fast-path 切片）：
   `metadata.chapter_id`、`metadata.volume`、`metadata.draft_version`、`metadata.body_word_count`、
   `article_score`、`decision`、`threshold`、`hard_blockers_total`、`major_risks_total`、`minor_risks_total`、
   `top_actions`、`metadata.outline_function`（供 one_line_summary 参考）
@@ -25,16 +26,18 @@ description: 在章节定稿后，增量更新 rolling summary、continuity dash
 
 ## 输入流程
 
-1. 默认读取批准版 `versionX-review.md` 与现有 `summaries/*`；批准版 review 同时承担正文、标题与评分/metadata 的唯一来源
-2. Fast-path JSON 读取：如果 `versionX-review.md` 末尾已有标准 Machine Readable JSON 块，优先只解析该 JSON 块提取上列核心字段；只有字段缺失或 JSON 损坏时才回读正文
+1. 默认读取批准版 `versionX-anti.md`（正文+标题）、`versionX-review.md`（评审+JSON）与现有 `summaries/*`；正文与标题只从 anti 取，评分/metadata 只从 review.md 的 JSON 块取
+2. review.md 自新骨架起只含评审报告 + JSON，结构短（~5KB），整读一次即可；**不要再用 `rg`/分段 `sed` 去切 JSON 块**，避免 shell quoting 触发循环失败
 3. 只有在批准版缺少必要字段、`summaries/*` 与 `planning/` 出现明确冲突信号，或需要补卷次 / 术语 / 制度硬边界时，才允许回退到 `_shared/context-baseline.md` 或 `planning/*` 做定点局部读取；默认不得整读
 4. `chapters_info.tsv` 缺失时按流程创建
 5. 本 skill 不定义 review JSON schema；字段定义以 `chapter-review` 为准
 6. 输入文件各只读取一次；在内存中整理所有目标文件最终文本后一次性写回
+7. 写 `manuscript/chapters/chXXX.md` 定稿正文时，内容**直接从 `versionX-anti.md` 复制**，不经 review.md；**严禁**读取前章 `chXXX-1.md` 或任何前章产物"参考格式"，定稿文件结构固定（标题行 + 正文段落，无附录）
 
 Fast-path 补充：
-- 归档只消费当前批准版 `versionX-review.md`；同章旧版 `versionY-review.md` 与旧 `revise` 结果默认一律忽略，不做多版 review 对照
-- 独立 `summary` invocation 的默认输入只包括批准版 `versionX-review.md` 与现有 `summaries/*`；共享基线与 `planning/*` 只保留兜底定点回查
+- 归档只消费当前批准版 `versionX-anti.md` 与 `versionX-review.md`；同章旧版 `versionY-*` 与旧 `revise` 结果默认一律忽略
+- 独立 `summary` invocation 的默认输入只包括批准版 `versionX-anti.md`、`versionX-review.md` 与现有 `summaries/*`；共享基线与 `planning/*` 只保留兜底定点回查
+- **严禁在 fast-path 成立时读取**：任何 `rolling-summary-snapshots/snapshot-after-ch*.md` / `continuity-snapshots/snapshot-after-ch*.md` / `stable-facts-snapshots/snapshot-after-ch*.md`（snapshots 只用于人工历史回查，不参与当前章归档）；任何前章定稿正文 `manuscript/chapters/ch*.md`、前章 `proses/version*-{raw,anti,review}.md`（前章内容已由 `rolling-summary.md` 近章详细与前情压缩代偿）；前章 anti/review 即便为"参考格式"也不允许读
 
 门禁：只处理已批准且 `hard_blockers = 0` 的定稿。与 `planning/` 冲突的 blocker 未解决时立即停止。
 
@@ -144,7 +147,7 @@ TSV 列定义：
 | 列 | 来源 | 缺失处理 |
 | --- | --- | --- |
 | `chapter_id` | `metadata.chapter_id`；回退到路径 | — |
-| `title` | review 正文标题/大纲标题 | `无标题` |
+| `title` | `versionX-anti.md` 首行 `# 标题` / 大纲 `标题` 字段 | `无标题` |
 | `word_count` | `metadata.body_word_count` | 与 `metadata.body_word_count` 同口径：正文本体 Unicode 字符数，去掉所有换行，不含标题行/附录/分隔线/说明文字 |
 | `one_line_summary` | summary 生成 | 必填 |
 | `volume` | `metadata.volume`；回退到 `outline.md` | — |

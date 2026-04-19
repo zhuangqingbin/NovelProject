@@ -5,7 +5,7 @@
 
 ## 一、执行硬数字
 
-- 字数区间：3000-5000（review 统一按 `metadata.body_word_count` 裁决）
+- 字数区间：4000-5500（review 统一按 `metadata.body_word_count` 裁决）
 - 场景节拍：3-5 个
 - 每章至少推进下列三条中的一条以上：①证据线 ②卷宗状态线（待核/已定/附妖/可焚/留底/移总库等）③人物关系或立场线
 - 活跃配角修行场面须体现"成长/代价/认知变化"之一，避免连续多章静态展示
@@ -13,9 +13,10 @@
 
 ## 二、长度与计数
 
-- `draft` / `humanize` 不运行 `wc`、`awk`、Python 计数字数脚本等正式长度统计命令
+- `draft` 落盘前**允许一次** Unicode 字符精算作为字数自校锚点。**全流程唯一口径**：调用共享脚本 `bash .codex/skills/_shared/body_chars.sh <file>`。脚本负责：跳 YAML frontmatter 块（首个 `---\n...\n---\n`）+ 跳标题行 + 去全部空白 + 按 Unicode 字符计数（汉字 = 1）。`draft` / `review` / `summary` / `orchestrator` 字数门禁都必须走此脚本；**禁**使用 `wc -m`（含 frontmatter）、`wc -c` / `awk length()`（字节数）等任何替代公式
+- `humanize` **禁**所有形式的字数统计（humanize 不负责改字数）
 - 正式长度裁决只归 `chapter-review`
-- 不因"疑似偏长 / 偏短"触发写后循环
+- 禁"疑似偏长 / 偏短"触发的写后回读循环；禁同一响应内多次计数（命中安全区 → 立刻停止）
 
 ## 三、Canonical 写入纪律
 

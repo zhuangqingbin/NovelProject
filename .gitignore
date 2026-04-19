@@ -1,18 +1,24 @@
-# Ignore OMC runtime state, but allow project-level skills to be committed.
+# Ignore OMC runtime state anywhere in the repo, but allow project-level skills to be committed.
 .DS_Store
-.omc/*
+tmp*
+.omc/
 .vscode/*
 
 # per-project 
 ## editor/runtime state under top-level project folders.
 /*/.DS_Store
-/*/.omc/
-
 ## runtime artifacts.
 /*/scripts/.runs/
+/*/manuscript/logs/
+/*/manuscript/logs-staged/
+/*/summaries/continuity-snapshots/snapshot-after-ch*.md
+/*/summaries/rolling-summary-snapshots/snapshot-after-ch*.md
+/*/summaries/stable-facts-snapshots/snapshot-after-ch*.md
 
 ## context workfiles.
+/docs/
 /*/context/
+/*/docs/
 
 ## keep only chapter final prose files like /manuscript/chapters/ch001.md.
 /*/manuscript/**

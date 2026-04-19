@@ -14,7 +14,7 @@
 ## 三、共享读取规则
 
 1. 先读 `planning/`，再读 `summaries/`；不得跳过 `planning/` 用 `summaries/` 反推。
-2. `story/outline.md` 默认只读当前章条目、前后各 `2` 章条目与当前卷卷首概述段；只有用户明确要求跨卷回查，或当前章逻辑无法靠该范围完成定位时，才允许补读更远范围。
+2. `story/outline.md` 默认只读当前章条目、前后各 `2` 章条目与当前卷卷首概述段；只有用户明确要求跨卷回查，或当前章逻辑无法靠该范围完成定位时，才允许补读更远范围。操作上应先用 `rg -n '^## ch0*N' planning/story/outline.md` 定位当前章节标题行号，再用 `sed -n '<start>,<end>p'` 局部读取；严禁 `sed -n '1,260p' outline.md` 这种"从头读 N 行"兜底式整读。
 3. `master-case/`（按分段目录规则读）、`canon.md`、`concept.md` 校正长线位置与硬边界；以原文件为硬约束，不凭摘要替代。
 4. planning/systems/ 分段目录（按分段目录规则读）确认体系、流程、边界；以原文件为硬约束，不凭摘要替代。
 5. 读 `planning/characters/` 必须先看 `README.md`，通过 `CAST_INDEX.md` 做角色筛选；不得全量读取角色卡。
@@ -30,6 +30,7 @@
 15. 不得主动读取未来章节的 outline、raw、anti、review、正文定稿或摘要条目；不得沿用其他章节的临时记忆、评审意见或草稿措辞。
 16. planning 下标记为"分段目录"的子目录（如 `master-case/`、`systems/institutions/`、`systems/power-system/`），默认只读当前章在 `planning/core/chapter-segment-map.md` 中登记的文件；各目录的 `README.md` 为必读基线。
 17. `chapter-segment-map.md` 中未登记当前 `ch_id` 时，退化为全量读对应分段目录下全部文件（兜底），但必须在人读版结论或产物的 warn 字段输出：`chXXX 未登记在 chapter-segment-map，本次全量回退读 planning/<分段目录>`；该警告不影响 decision，但用户看到后应回填 map 条目。
+18. `context/` 目录（原始材料、临时脑暴稿、未并回正式 planning 的工作稿）在写作流水线（`chapter-outline` / `chapter-draft` / `chapter-humanize` / `chapter-review` / `chapter-summary`）中**默认不读取**；该目录只供人工整理和 `/new-novel` Step 2 的原文分析阶段使用。长期稳定设定应走人工流程并入 `planning/`，再由各 stage 读取。`context/` 内容不得作为事实来源、不得直接覆盖 `planning/`，也不得作为 summaries 连续性判断依据。
 
 ## 六、执行层硬约束
 

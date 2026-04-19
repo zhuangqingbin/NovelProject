@@ -29,6 +29,14 @@ NovelProject/
 └── 某部小说/
     ├── AGENTS.md
     ├── CLAUDE.md
+    ├── .codex/skills/
+    │   ├── chapter-outline/
+    │   ├── chapter-draft/
+    │   ├── chapter-humanize/
+    │   ├── chapter-review/
+    │   ├── chapter-summary/
+    │   ├── chapter-pipeline/
+    │   └── _shared/
     ├── planning/
     │   ├── README.md
     │   ├── core/
@@ -153,7 +161,13 @@ NovelProject/
 - `file-reference`：解析文件引用和用户提供的材料。
 - `mind-map-generator`：把人物关系或情节结构转成思维导图。
 
-## 7. 说明
+## 7. 当前小说流程拓扑
+
+- 《九州罪证簿》与《掌诏》当前章节流程的本地 skill 名称均统一为 `chapter-outline`、`chapter-draft`、`chapter-humanize`、`chapter-review`、`chapter-summary`、`chapter-pipeline`。
+- 其中前五者对应大纲、原稿、清洗、评审、摘要五个阶段；`chapter-pipeline` 负责整章自动化总控。
+- 这两部小说目录下的共享基线文件 `.codex/skills/_shared/context-baseline.md` 均供 `chapter-outline`、`chapter-draft`、`chapter-humanize`、`chapter-review`、`chapter-summary` 共同使用。
+
+## 8. 说明
 
 - 如果某部小说没有自己的 `AGENTS.md`，再回退到本文件和用户当次要求。
 - 本文件应保持精简，避免绑定任何具体小说内容。

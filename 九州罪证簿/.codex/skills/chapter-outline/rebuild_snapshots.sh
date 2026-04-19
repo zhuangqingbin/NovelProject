@@ -95,7 +95,27 @@ if [[ -z "$VOL_CHAPTERS" ]]; then
   VOL_CHAPTERS=$(grep -oE '^ch[0-9]{3}' "$SEGMAP" 2>/dev/null | sort -u || true)
 fi
 
-# 3.2 For each category, extract this volume's chapters' entries from segment-map
+# 3.1b Segment-union window (token-bloat guard)
+#      Whole-volume segment union grows linearly with chapter count and pushes
+#      vol snapshot past the ≤ 40KB budget by mid-volume. Restrict segment
+#      union to a ±WINDOW neighborhood around the current chapter. Planning
+#      files cited outside the window can still enter via Layer 3 if a chapter
+#      actually needs them (chapter-outline lists them in source_manifest).
+CH_NUM=$((10#${CHAPTER#ch}))
+VOL_SEGMENT_WINDOW="${VOL_SEGMENT_WINDOW:-3}"
+WIN_LO=$(( CH_NUM - VOL_SEGMENT_WINDOW ))
+WIN_HI=$(( CH_NUM + VOL_SEGMENT_WINDOW ))
+(( WIN_LO < 1 )) && WIN_LO=1
+VOL_CHAPTERS_FOR_SEGMENT=""
+for CH in $VOL_CHAPTERS; do
+  N=$((10#${CH#ch}))
+  if (( N >= WIN_LO && N <= WIN_HI )); then
+    VOL_CHAPTERS_FOR_SEGMENT="$VOL_CHAPTERS_FOR_SEGMENT $CH"
+  fi
+done
+[[ -z "$VOL_CHAPTERS_FOR_SEGMENT" ]] && VOL_CHAPTERS_FOR_SEGMENT="$CHAPTER"
+
+# 3.2 For each category, extract the windowed chapters' entries from segment-map
 collect_segments() {
   local category="$1"
   local dir_prefix=""
@@ -105,7 +125,7 @@ collect_segments() {
     power-system) dir_prefix="planning/systems/power-system" ;;
   esac
   local CH
-  for CH in $VOL_CHAPTERS; do
+  for CH in $VOL_CHAPTERS_FOR_SEGMENT; do
     grep -E "^${CH}[[:space:]]" "$SEGMAP" 2>/dev/null \
       | sed -nE "s/.*${category}=\\[([^]]*)\\].*/\\1/p" \
       | tr ',' '\n'
@@ -137,7 +157,7 @@ collect_segments() {
   else
     # 3.2.3 Fallback: slice chapters.md to the "act" (幕) covering current chapter
     #       Preamble (up to first 幕) + matching act only. Fallback to full on match failure.
-    CH_NUM=$((10#${CHAPTER#ch}))
+    #       CH_NUM is already set in §3.1b above.
     chapters_md="planning/story/outline_volumes/${VOL}/chapters.md"
     [[ -f "$chapters_md" ]] || { echo "missing vol source: $chapters_md" >&2; exit 1; }
 
@@ -182,14 +202,28 @@ collect_segments() {
     done < <(collect_segments "$category")
   done
 
-  # 3.2.3 rolling-summary hot zone (everything before "## 归档详细")
+  # 3.2.3 rolling-summary hot zone (everything before "## 归档详细"),
+  #       with 近章详细 trimmed to the most recent N `### chXXX` blocks
+  #       (VOL_ROLLING_NEAR_CHAPTERS, default 3) to cap vol snapshot token bloat.
+  #       The full 5-chapter sliding window still lives in rolling-summary.md
+  #       for later回查；downstream stages that need more can read it directly.
   if [[ -f summaries/rolling-summary.md ]]; then
     ARCHIVE_LINE=$(grep -n '^## 归档详细' summaries/rolling-summary.md | head -1 | cut -d: -f1 || true)
-    printf '\n## summaries/rolling-summary.md (hot + 近章详细)\n\n'
-    if [[ -n "$ARCHIVE_LINE" ]]; then
-      sed -n "1,$((ARCHIVE_LINE-1))p" summaries/rolling-summary.md
+    VOL_ROLLING_NEAR_CHAPTERS="${VOL_ROLLING_NEAR_CHAPTERS:-3}"
+    printf '\n## summaries/rolling-summary.md (hot, trimmed to last %s chapters)\n\n' "$VOL_ROLLING_NEAR_CHAPTERS"
+    if [[ -z "$ARCHIVE_LINE" ]]; then
+      ARCHIVE_LINE=$(( $(wc -l < summaries/rolling-summary.md) + 1 ))
+    fi
+    ch_lines=$(awk -v end="$ARCHIVE_LINE" 'NR<end && /^### ch[0-9][0-9][0-9]/{print NR}' summaries/rolling-summary.md)
+    total_ch=$(printf '%s\n' "$ch_lines" | awk 'NF{c++} END{print c+0}')
+    if (( total_ch > VOL_ROLLING_NEAR_CHAPTERS )); then
+      skip_ch=$(( total_ch - VOL_ROLLING_NEAR_CHAPTERS ))
+      keep_start=$(printf '%s\n' "$ch_lines" | awk -v s="$skip_ch" 'NF{c++; if(c==s+1){print; exit}}')
+      first_ch=$(printf '%s\n' "$ch_lines" | awk 'NF{print; exit}')
+      sed -n "1,$(( first_ch - 1 ))p" summaries/rolling-summary.md
+      sed -n "${keep_start},$(( ARCHIVE_LINE - 1 ))p" summaries/rolling-summary.md
     else
-      cat summaries/rolling-summary.md
+      sed -n "1,$(( ARCHIVE_LINE - 1 ))p" summaries/rolling-summary.md
     fi
     printf '\n---\n'
   fi

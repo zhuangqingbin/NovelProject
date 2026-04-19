@@ -56,7 +56,7 @@ test_success_four_paths() {
   pass "test_success_four_paths"
 }
 
-# Test 2: Layer 3 missing -> gate_fail:chapter_context_missing
+# Test 2: Layer 3 missing -> gate_fail:ch_ctx_miss
 test_fail_missing_chapter_context() {
   local ROOT="$TMP_DIR/gate2"
   make_good_fixture "$ROOT"
@@ -64,12 +64,12 @@ test_fail_missing_chapter_context() {
   local ERR rc=0
   ERR=$(cd "$ROOT" && bash .codex/skills/_shared/snapshot_gate.sh ch009 v1 2>&1 >/dev/null) || rc=$?
   [[ "$rc" -ne 0 ]] || fail "expected non-zero exit on missing chapter-delta"
-  echo "$ERR" | grep -Fq "gate_fail:chapter_context_missing" \
-    || fail "expected gate_fail:chapter_context_missing; got: $ERR"
+  echo "$ERR" | grep -Fq "gate_fail:ch_ctx_miss" \
+    || fail "expected gate_fail:ch_ctx_miss; got: $ERR"
   pass "test_fail_missing_chapter_context"
 }
 
-# Test 3a: Layer 1 core missing -> gate_fail:canon_core_snapshot_missing
+# Test 3a: Layer 1 core missing -> gate_fail:canon_core_miss
 test_fail_missing_canon_core() {
   local ROOT="$TMP_DIR/gate3"
   make_good_fixture "$ROOT"
@@ -77,11 +77,11 @@ test_fail_missing_canon_core() {
   local ERR rc=0
   ERR=$(cd "$ROOT" && bash .codex/skills/_shared/snapshot_gate.sh ch009 v1 2>&1 >/dev/null) || rc=$?
   [[ "$rc" -ne 0 ]] || fail "expected non-zero exit on missing canon-core"
-  echo "$ERR" | grep -Fq "gate_fail:canon_core_snapshot_missing" || fail "expected canon-core missing error; got: $ERR"
+  echo "$ERR" | grep -Fq "gate_fail:canon_core_miss" || fail "expected canon-core missing error; got: $ERR"
   pass "test_fail_missing_canon_core"
 }
 
-# Test 3b: Layer 1 extended missing -> gate_fail:canon_extended_snapshot_missing
+# Test 3b: Layer 1 extended missing -> gate_fail:canon_ext_miss
 test_fail_missing_canon_extended() {
   local ROOT="$TMP_DIR/gate3b"
   make_good_fixture "$ROOT"
@@ -89,11 +89,11 @@ test_fail_missing_canon_extended() {
   local ERR rc=0
   ERR=$(cd "$ROOT" && bash .codex/skills/_shared/snapshot_gate.sh ch009 v1 2>&1 >/dev/null) || rc=$?
   [[ "$rc" -ne 0 ]] || fail "expected non-zero exit on missing canon-extended"
-  echo "$ERR" | grep -Fq "gate_fail:canon_extended_snapshot_missing" || fail "expected canon-extended missing error; got: $ERR"
+  echo "$ERR" | grep -Fq "gate_fail:canon_ext_miss" || fail "expected canon-extended missing error; got: $ERR"
   pass "test_fail_missing_canon_extended"
 }
 
-# Test 4: Layer 2 missing -> gate_fail:vol_snapshot_missing
+# Test 4: Layer 2 missing -> gate_fail:vol_miss
 test_fail_missing_vol() {
   local ROOT="$TMP_DIR/gate4"
   make_good_fixture "$ROOT"
@@ -101,11 +101,11 @@ test_fail_missing_vol() {
   local ERR rc=0
   ERR=$(cd "$ROOT" && bash .codex/skills/_shared/snapshot_gate.sh ch009 v1 2>&1 >/dev/null) || rc=$?
   [[ "$rc" -ne 0 ]] || fail "expected non-zero exit on missing vol"
-  echo "$ERR" | grep -Fq "gate_fail:vol_snapshot_missing" || fail "expected vol missing error; got: $ERR"
+  echo "$ERR" | grep -Fq "gate_fail:vol_miss" || fail "expected vol missing error; got: $ERR"
   pass "test_fail_missing_vol"
 }
 
-# Test 5: volume: header missing -> gate_fail:volume_header_missing
+# Test 5: volume: header missing -> gate_fail:vol_head_miss
 test_fail_missing_volume_header() {
   local ROOT="$TMP_DIR/gate5"
   make_good_fixture "$ROOT"
@@ -119,11 +119,11 @@ EOF
   local ERR rc=0
   ERR=$(cd "$ROOT" && bash .codex/skills/_shared/snapshot_gate.sh ch009 v1 2>&1 >/dev/null) || rc=$?
   [[ "$rc" -ne 0 ]] || fail "expected non-zero exit on missing volume header"
-  echo "$ERR" | grep -Fq "gate_fail:volume_header_missing" || fail "expected volume header missing error; got: $ERR"
+  echo "$ERR" | grep -Fq "gate_fail:vol_head_miss" || fail "expected volume header missing error; got: $ERR"
   pass "test_fail_missing_volume_header"
 }
 
-# Test 6a: canon-core hash drift -> gate_fail:canon_core_snapshot_drift
+# Test 6a: canon-core hash drift -> gate_fail:canon_core_drift
 test_fail_canon_core_drift() {
   local ROOT="$TMP_DIR/gate6"
   make_good_fixture "$ROOT"
@@ -131,11 +131,11 @@ test_fail_canon_core_drift() {
   local ERR rc=0
   ERR=$(cd "$ROOT" && bash .codex/skills/_shared/snapshot_gate.sh ch009 v1 2>&1 >/dev/null) || rc=$?
   [[ "$rc" -ne 0 ]] || fail "expected non-zero exit on canon-core drift"
-  echo "$ERR" | grep -Fq "gate_fail:canon_core_snapshot_drift" || fail "expected canon-core drift; got: $ERR"
+  echo "$ERR" | grep -Fq "gate_fail:canon_core_drift" || fail "expected canon-core drift; got: $ERR"
   pass "test_fail_canon_core_drift"
 }
 
-# Test 6b: canon-extended hash drift -> gate_fail:canon_extended_snapshot_drift
+# Test 6b: canon-extended hash drift -> gate_fail:canon_ext_drift
 test_fail_canon_extended_drift() {
   local ROOT="$TMP_DIR/gate6b"
   make_good_fixture "$ROOT"
@@ -143,11 +143,11 @@ test_fail_canon_extended_drift() {
   local ERR rc=0
   ERR=$(cd "$ROOT" && bash .codex/skills/_shared/snapshot_gate.sh ch009 v1 2>&1 >/dev/null) || rc=$?
   [[ "$rc" -ne 0 ]] || fail "expected non-zero exit on canon-extended drift"
-  echo "$ERR" | grep -Fq "gate_fail:canon_extended_snapshot_drift" || fail "expected canon-ext drift; got: $ERR"
+  echo "$ERR" | grep -Fq "gate_fail:canon_ext_drift" || fail "expected canon-ext drift; got: $ERR"
   pass "test_fail_canon_extended_drift"
 }
 
-# Test 7: vol hash drift -> gate_fail:vol_snapshot_drift
+# Test 7: vol hash drift -> gate_fail:vol_drift
 test_fail_vol_drift() {
   local ROOT="$TMP_DIR/gate7"
   make_good_fixture "$ROOT"
@@ -155,7 +155,7 @@ test_fail_vol_drift() {
   local ERR rc=0
   ERR=$(cd "$ROOT" && bash .codex/skills/_shared/snapshot_gate.sh ch009 v1 2>&1 >/dev/null) || rc=$?
   [[ "$rc" -ne 0 ]] || fail "expected non-zero exit on vol drift"
-  echo "$ERR" | grep -Fq "gate_fail:vol_snapshot_drift" || fail "expected vol drift error; got: $ERR"
+  echo "$ERR" | grep -Fq "gate_fail:vol_drift" || fail "expected vol drift error; got: $ERR"
   pass "test_fail_vol_drift"
 }
 

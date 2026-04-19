@@ -6,37 +6,56 @@ description: >
 
 # 章节大纲阶段
 
-> 输出 `manuscript/chapters/chXXX/outlines/outline_vN.md` + `outline_vN-context.md`（snapshot）。不进入正文、清洗、评审或摘要。
+- 输入：`planning/**` / `summaries/**`（按 `read-protocol.md` 白名单，经 rebuild 过滤）+ 上一章定稿末尾 500-800 字
+- 输出：`manuscript/chapters/chXXX/outlines/outline_v<N>.md` 与 `outline_v<N>-context.md`（snapshot）
+- 不进入：正文 / 清洗 / 评审 / 摘要
 
-## 输入
+## 硬纪律
 
-- 读取协议与 snapshot 产出规范：`chapter-outline/read-protocol.md`（planning/summaries 读取范围、角色卡筛选、snapshot 结构、shell 机械拼接规则）
-- 上一章定稿末尾 500-800 字（仅核衔接，不读前章全文，不做全文 `rg`/`sed`/`cat`）
-- 本章出场角色卡：按 read-protocol 的角色读取规则补读
-- 执行硬数字（字数、场景节拍、推进条、钩子类型）见 `_shared/guardrails.md`；叙事 / 风格 / 修行 / 人物红线在 `CLAUDE.md` §一~§七——**session 启动已自动载入，禁止再用 `cat` / `sed` / `head` 重读该文件**（违反即 failed，reason 填 `redundant_read_claude_md`）
+1. **第一条 shell 必须是** `bash .codex/skills/chapter-outline/rebuild_snapshots.sh <chapter_id>`；不得先 cat/sed/rg 任何 SKILL.md 或 read-protocol.md。`no_rebuild[未跑rebuild]`
+2. rebuild 脚本非 0 退出 → failed，reason 填 `rebuild_fail[rebuild失败]:<stderr 首行>`；不得手工补源或绕过脚本直读 planning。`rebuild_fail`
+3. **Layer 3 头部必须严格 flat YAML**：无 `## Meta` 段、无 `- ` 前缀、无 markdown bullet；必填 8 字段：`chapter_id` / `volume:<纯数字>` / `generated_by` / `generated_at` / `outline_version` / `canon_core_snapshot_hash` / `canon_ext_snapshot_hash` / `vol_snapshot_hash`。字段缺失/格式错 → 下游 gate 会报相应漂移。`l3_schema_break[L3schema错]`
+4. **Layer 3 正文段（`---` 之后）必须 shell 机械拼接**：`{ echo heading; sed -n 'a,bp' source; echo; echo '---'; } >> snapshot`。禁 `sed -n '1,Np' <file>` 让 LLM 读一遍再凭记忆写回——这是 token 翻倍的元凶。`planning_reread[重读planning]`
+5. **前章取读**：仅 `tail -c 1500 manuscript/chapters/ch0(N-1).md`（约 500-800 汉字）；禁前章全文 sed/cat/head、禁 rg 扫前章；禁读其他章节 `outlines/**` / `proses/**`。`other_ch_read[读他章]`
+6. `CLAUDE.md` session 启动已自动载入，禁 `cat`/`sed`/`head` 重读。`claude_reread[重读CLAUDE]`
+7. 只调 `cw-brainstorming` 做脑暴；不调 generic `brainstorming`；不加载 `writer-chendong`（仅 draft 用）。`wrong_skill[误调skill]`
+8. 共享 skill（`cw-brainstorming` / `humanizer-zh` / `writer-chendong` 等工作区级 SKILL.md）由 skill 机制自动加载，**禁手工 `cat`/`sed`/`head`/`rg`/Read** 任何 `/Users/qingbin.zhuang/Personal/NovelProject/.codex/skills/**/SKILL.md` 或跨小说 `../<novel>/.codex/skills/**`。历史教训：22:43 跑手动 cat `cw-brainstorming/SKILL.md` 把 outline 从 89k 推到 172k。`shared_skill_reread[重读共享skill]`
+9. `outline_v<N>.md` 必须**一次 Write 落盘**，不得多轮 `apply_patch` / 增量追加大纲本体；允许 Write 后最多一次定点 patch 修错字。迭代式 patch 会把已写内容重复带进上下文，是 outline token 翻倍的直接元凶。`incremental_patch[多轮patch]`
 
-## 写前清单（首次进入本章强制全做）
+## 读取边界
 
-1. 完整读取 `read-protocol.md`，执行其中 §一~§三 规定的 planning/summaries 读取
-2. 补读本章出场角色卡正文
-3. 读上一章定稿末尾 500-800 字（如存在）
+**允许**（都经 `read-protocol.md` 规定的白名单）
 
-同章改稿（v2+）不重做清单；沿用 v1 已读内容与 v1 snapshot。只有换章才重跑。
+- `planning/**` / `summaries/**` — 按 `chapter-segment-map.md` 白名单 + 角色卡筛选；越界读必须在 snapshot `warnings` 明文自曝
+- 上一章 `manuscript/chapters/ch0(N-1).md` — 仅 `tail -c 1500`
+- rebuild 脚本的 stdout 三个 SHA + VOL 值
 
-## Step 0：分层 snapshot 重建（硬纪律，跳过即 failed）
+**禁读**
 
-本阶段的**第一条 shell 调用**必须是：
+- `planning/**` / `summaries/**` 的**白名单外**路径（若需越界写入 warnings）
+- `CLAUDE.md`（已自动载入）
+- 其他章节的 `outlines/**` / `proses/**` / `chXXX.md` 定稿
+- 未来章节的任何产物
+- `manuscript/snapshots/` 下非当卷的 `vol<M>.snapshot.md`
+- `context/`（作者私有空间）
+- 跨小说 / 跨工作区目录（`../NovelTemplate/**` / 兄弟小说目录等）
+- 工作区共享 skill 目录（`/Users/qingbin.zhuang/Personal/NovelProject/.codex/skills/**/SKILL.md` / `../<novel>/.codex/skills/**`）—— skill 机制已自动加载
+
+## 执行流程
+
+### Step 0：rebuild snapshots
 
 ```bash
 bash .codex/skills/chapter-outline/rebuild_snapshots.sh <chapter_id>
 ```
 
-该脚本幂等重建：
+脚本幂等重建：
 
-- `manuscript/snapshots/canon.snapshot.md`（Layer 1，全书硬事实）
+- `manuscript/snapshots/canon-core.snapshot.md`（Layer 1a，全书硬事实）
+- `manuscript/snapshots/canon-extended.snapshot.md`（Layer 1b，系统扩展）
 - `manuscript/snapshots/<vol>.snapshot.md`（Layer 2，本卷设定 + 近期动态）
 
-并向 stdout 输出三行：
+stdout 输出四行，agent **必须**读取并保留用于 Step A 头部：
 
 ```
 CANON_CORE_SHA=<40 hex>
@@ -45,53 +64,87 @@ VOL_SHA=<40 hex>
 VOL=<vol1|vol2|...>
 ```
 
-**必须读取并保留这三个值**，用于步骤 A 写入 Layer 3 头部（见下方字段清单）。
+脚本失败即 failed，reason `rebuild_fail[rebuild失败]:<stderr 首行>`。
 
-**失败处理**：
-- 脚本非 0 退出 → outline 阶段 **failed**，result JSON 的 `reason` 字段填 `rebuild_snapshots_failed:<stderr 首行>`
-- 不得尝试手工补齐缺失源文件；不得跳过本步骤直接读 `planning/**` 或 `summaries/**`
-- 违反（跳过 Step 0、绕过脚本直读 planning）即 failed，`reason` 填 `skipped_step0_read_planning`
+### 写前清单（v1 强制；v2+ 沿用 v1 已读内容 + v1 snapshot，不重做）
 
-## Step A 头部新增字段（与 read-protocol.md §4.2 同步）
+1. 完整读 `read-protocol.md`，按其 §一~§三 读 planning/summaries
+2. 补读本章出场角色卡正文
+3. 读上一章定稿末尾 500-800 字（如存在）
+4. 只调 `cw-brainstorming` 做脑暴与节拍捕捉
 
-outline LLM 在步骤 A（Write 落盘 snapshot 头部）时，头部元数据字段**必须包含**以下三个新字段，取值即 Step 0 stdout 的对应行：
+### Step A：Layer 3 头部
+
+Write 一次生成 `outline_v<N>-context.md` 头部（~1KB）——固定 flat YAML + `source_manifest` + `warnings` + `---` 分隔：
 
 ```
-volume: <VOL 去掉 "vol" 前缀的纯数字，例 vol1 -> 1>
-canon_core_snapshot_hash: <CANON_CORE_SHA 的值>
-canon_ext_snapshot_hash: <CANON_EXT_SHA 的值>
-vol_snapshot_hash: <VOL_SHA 的值>
+# chXXX context snapshot
+
+generated_by: chapter-outline
+generated_at: <ISO 8601>
+outline_version: v<N>
+chapter_id: chXXX
+volume: <VOL 去 "vol" 前缀的纯数字，例 vol1 → 1>
+canon_core_snapshot_hash: <CANON_CORE_SHA 值>
+canon_ext_snapshot_hash: <CANON_EXT_SHA 值>
+vol_snapshot_hash: <VOL_SHA 值>
+
+source_manifest:
+  - <path> (<range 说明>)
+
+warnings:
+  - <string>  # 可空数组
 ```
 
-这三个字段供下游门禁 `snapshot_gate.sh` 做 hash 漂移校验。缺字段 → 下游 stage 将报 `gate_fail:volume_header_missing` / `gate_fail:canon_snapshot_drift` / `gate_fail:vol_snapshot_drift`。
+### Step B：Layer 3 正文段（shell 机械拼接）
 
----
+每段结构：
 
-## 输出规则
+```bash
+{ echo "## <path> (<range>)"; sed -n '<a>,<b>p' <path>; echo; echo '---'; } >> outline_v<N>-context.md
+```
 
-1. 创建 `manuscript/chapters/chXXX/outlines/` 与 `proses/`
-2. 执行上节「写前清单」
-3. **先落 snapshot，再写大纲**（完整规范见 `read-protocol.md` §四）：
-   - 步骤 A：用 Write 一次性生成 `outline_vN-context.md` 头部（元数据 + `source_manifest` + `warnings` + `---` 分隔符，~1KB）
-   - 步骤 B：用 shell `{ echo heading; cat/sed source; echo; echo ---; } >> outline_vN-context.md` 机械拼接正文。**严禁** LLM 把 planning 内容重输出当正文——违者本阶段慢 10x、token 翻倍
-4. snapshot 落盘成功后方可进入大纲写作；大纲写作只允许回看已落盘的 snapshot 与上一章尾段，**不得回源 `planning/*` 或 `summaries/*`**
-5. **只调用 `cw-brainstorming`** 做脑暴与节拍捕捉；不调用 generic `brainstorming`；不加载任何风格 skill（`writer-chendong` 仅 `chapter-draft` 使用）
-6. 写入 `outline_vN.md`（N 从 1 起）。活跃配角修行场面可记"配角修路信号"（展示/成长/代价/裂缝/收束）
-7. 大纲末尾附：
-   - 「本章出场角色」清单（逐行列）
-   - 「建议 segment-map 条目」：`chXXX: master-case/x.md, institutions/y.md, power-system/z.md`（不确定写 `?`）
-8. 等待用户决策。修改意见时基于上一版生成 `outline_v(N+1).md`，同步产出 `outline_v(N+1)-context.md`：
-   - `cp outline_vN-context.md outline_v(N+1)-context.md`
-   - 只改头部 `outline_version` 与 `generated_at`；正文沿用 v1 snapshot，**不重读 planning**
-   - 再写 `outline_v(N+1).md`
-9. 未经用户明确批准，绝不进入正文阶段
+严禁先 `sed -n '1,220p' <file>` 让 LLM 读一遍再凭记忆写回——违反 `planning_reread[重读planning]`。
 
-## Canonical 写入纪律
+### Step C：大纲本体
 
-通则见 `_shared/guardrails.md`。补充：
+1. 只允许回看已落盘的 snapshot 与上一章尾段；不得回源 `planning/**` / `summaries/**`
+2. 写 `outline_v<N>.md`（N 从 1 起）；活跃配角修行场面可记"配角修路信号"（展示/成长/代价/裂缝/收束）
+3. 大纲末尾附 4 个固定小节（下游 draft / review 只看 outline_v<N>.md，不再自行读前章 / canon_extended；outline 是这两项信息的唯一入口）：
+   - **本章出场角色**：逐行清单
+   - **建议 segment-map 条目**：`chXXX: master-case/x.md, institutions/y.md, power-system/z.md`（不确定写 `?`）
+   - **前章尾段衔接**（若存在前章）：整段抄 `tail -c 1500 manuscript/chapters/ch0(N-1).md` 的输出；≤ 800 汉字；不做总结或改写，保持原文以便 draft/review 直接对齐上一章末态
+   - **本章术语速查**（≤ 1KB，10-15 条）：
+     - 本章涉及的**硬术语当前标准说法**（如 `归真炁`（不是归真之力）/ `核卷修` / `待核` / `落簿` / `丙一` 批位等）
+     - 本章出场角色的**声音指纹关键词**（每人 1-2 条，如"宁无咎：冷、短句、少主语"）
+     - 本章涉及的**制度流程关键节点**（如"本章触发的是待核→落簿卡点，不进焚卷"）
+     - 来源：snapshot 抄录的 canon / CAST_INDEX / systems 段（outline 能看到 canon-extended 的局部，draft 看不到，必须在这里显式传递）
+4. 等待用户决策。**未经批准不进入正文阶段**
 
-- `outline_vN.md` + `outline_vN-context.md` 同版本同批；先 snapshot 后 outline，只成一个即视为失败
-- 两份文件一经落盘即冻结；修改新建 v(N+1)
-- snapshot 步骤 B 失败 → 删除已写的 snapshot 头部，outline 不落盘
+### v2+ 改稿
+
+- 沿用 v1 已读内容与 v1 snapshot
+- `cp outline_v<N>-context.md outline_v<N+1>-context.md`；头部只改 `outline_version` 与 `generated_at`
+- 再写 `outline_v<N+1>.md`；正文沿用 v1 snapshot，**不重读 planning**
+
+## Canonical 写入纪律（通则见 `_shared/guardrails.md`）
+
+- `outline_v<N>.md` + `outline_v<N>-context.md` 同版本同批：先 snapshot 后 outline，只成一个即视为失败
+- 两份文件落盘即冻结；修改新建 v<N+1>
+- snapshot 步骤 B 失败 → 删已写头部，outline 不落盘
 - snapshot 全成但 outline 写失败 → snapshot 一并删除回滚
-- snapshot 落盘后做一次 `wc -c` 或 `tail` 抽查即完成；不做回读循环
+- snapshot 落盘后做一次 `wc -c` 或 `tail` 抽查即完成；不回读循环
+
+## Reason 代码表
+
+| 短码 | 中文 | 触发 |
+|---|---|---|
+| `no_rebuild` | 未跑rebuild | 第一条 shell 不是 `rebuild_snapshots.sh` |
+| `rebuild_fail` | rebuild失败 | 脚本非 0 退出；`:<stderr 首行>` 附详情 |
+| `l3_schema_break` | L3schema错 | Layer 3 头部不是严格 flat YAML / 缺 8 必填字段 |
+| `planning_reread` | 重读planning | 正文段用 `sed -n '1,Np'` 让 LLM 读后写回，未走 shell 机械拼接 |
+| `other_ch_read` | 读他章 | 读了其他章节的 outlines/proses/chXXX.md 定稿，或前章做了 rg / 整文 sed |
+| `claude_reread` | 重读CLAUDE | 手工 cat / sed / head 读了 `CLAUDE.md` |
+| `wrong_skill` | 误调skill | 用了 generic `brainstorming` 或加载了 `writer-chendong` |
+| `shared_skill_reread` | 重读共享skill | 手工 cat / sed / head / rg / Read 了 `/Users/qingbin.zhuang/Personal/NovelProject/.codex/skills/**/SKILL.md` 或跨小说共享 skill |
+| `incremental_patch` | 多轮patch | `outline_v<N>.md` 通过多轮 `apply_patch` 迭代写入，而不是单次 Write |

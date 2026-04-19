@@ -1,8 +1,8 @@
 # 共享上下文基线
 
-> 本文件定义《掌诏》三个核心 skill 的共享基准输入：
-> `chapter-writer`、`chapter-review`、`summary-updater`
-> 三者都必须先读这里列出的文件，再补各自专属输入。
+> 本文件定义《掌诏》五个核心阶段 skill 的共享基准输入：
+> `chapter-outline`、`chapter-draft`、`chapter-humanize`、`chapter-review`、`chapter-summary`
+> 五者都必须先读这里列出的文件，再补各自专属输入。
 
 ## 一、共享 `planning/` 基准输入
 
@@ -32,12 +32,18 @@
 7. `rolling-summary.md` 默认先回看最近相关章节；涉及旧伏笔、旧案回钩、旧关系延续时，再按章节号回查更早条目。
 8. `continuity-dashboard.md` 只用来读取当前状态，不用它反推旧正文，也不把它当作替代 `planning/` 的稳定层。
 9. `stable-facts-dashboard.md` 只补充那些尚未人工接入 `planning/`、但已经对后续章节形成长期约束的事实；它不覆盖 `planning/`，也不单独构成硬设定来源。
-10. 同一章节任务的连续轮次中，若本文件及其指向的共享 `planning/`、`summaries/` 文件均未变化，可复用已读取内容，不必逐文件重读。
-11. 从大纲阶段进入正文阶段、从正文阶段进入评审阶段、或同章反复修改重跑时，先检查共享基线文件是否发生变化；未变化则允许沿用已读上下文。
-12. 只要共享基线文件有更新、章节切换、任务切换、会话压缩、或无法确认当前上下文仍完整可靠，就必须重新读取本文件和受影响的共享文件。
+10. 同一章节内，`planning/` 与 `summaries/` 共享文件视为稳定输入。
+11. 同一章节内，只要某个共享 `planning/` 或 `summaries/` 文件已经作为“整文件输入”读过一次，后续任何 stage 都不得再次整文件重读。
+12. 若必须回查，只能先定位相关章节标题、角色名、条目名或字段，再做定点局部读取。
+13. `summary` 阶段只做增量写入，不因写回结果触发共享基线重读。
+14. 同章连续轮次默认沿用已读共享上下文；只有换章时，才重新整读共享基线。
+15. 当 `summary` 作为独立 invocation 在批准版 `review` 之后续跑时，默认视为共享基线已由前序阶段校验过；除非批准版 `versionX-review.md` 的稳定 JSON 缺字段、或现有 `summaries/` 与 `planning/` 出现明确冲突信号，否则不得再次整读本文件列出的共享 `planning/` 基准输入。
+16. `chapter-summary` 自己负责维护的现有 `summaries/rolling-summary.md`、`summaries/continuity-dashboard.md`、`summaries/stable-facts-dashboard.md`、`summaries/chapters_info.tsv`，按该 skill 的专属输入规则各读取一次即可；这不算“重新整读共享基线”。
+17. 对 `summary` 阶段，`planning/outline.md` 只允许按当前 `chapter_id` 做定点回查，用于字段缺失时的本章片段回退；不得整文件重读。
 
 ## 四、边界
 
-- 本文件只定义三类 skill 共享的基准输入，不替代各 skill 自己的专属输入清单。
+- 本文件只定义五个核心阶段 skill 共享的基准输入，不替代各 skill 自己的专属输入清单。
 - 角色卡正文、上一章尾段、评审稿、章节正文、`chapters_info.tsv`、快照文件等，仍由对应 skill 自行补读。
+- 历史章节的 `versionX-review.md`、旧评审附录、`previous_review_delta` 不属于共享基线，也不是默认输入；除非用户明确要求比较历史评审，否则不得读取其他章节的评审稿。
 - 若共享基准输入与某一 skill 的临时判断冲突，以文件原文为准，不凭摘要反推或覆盖 `planning/`。

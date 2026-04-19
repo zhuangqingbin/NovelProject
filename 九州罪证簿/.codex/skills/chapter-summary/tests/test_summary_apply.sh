@@ -167,6 +167,57 @@ test_finalized_chapter_copy() {
   pass "test_finalized_chapter_copy"
 }
 
+test_finalized_strips_frontmatter() {
+  local ROOT="$TMP_DIR/sa5b"
+  setup_novel_fixture "$ROOT"
+  make_input_json "$ROOT"
+  cat > "$ROOT/manuscript/chapters/ch009/proses/version1-anti.md" <<'EOF'
+---
+chapter: ch009
+stage: humanize
+version: v1
+source: version1-raw.md
+---
+
+# 第九章 标题
+
+正文内容行 1
+EOF
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+  local first
+  first=$(head -n 1 "$ROOT/manuscript/chapters/ch009.md")
+  [[ "$first" == "# 第九章 标题" ]] \
+    || fail "finalized chapter first line should be '# 第九章 标题', got '$first'"
+  grep -Fq 'chapter: ch009' "$ROOT/manuscript/chapters/ch009.md" \
+    && fail "finalized chapter must not contain frontmatter 'chapter:' key"
+  grep -Fq '正文内容行 1' "$ROOT/manuscript/chapters/ch009.md" \
+    || fail "finalized chapter missing body"
+  pass "test_finalized_strips_frontmatter"
+}
+
+test_finalized_injects_fallback_title() {
+  local ROOT="$TMP_DIR/sa5c"
+  setup_novel_fixture "$ROOT"
+  make_input_json "$ROOT"
+  cat > "$ROOT/manuscript/chapters/ch009/proses/version1-anti.md" <<'EOF'
+---
+chapter: ch009
+stage: humanize
+version: v1
+---
+
+正文直接开始，没有 H1 标题。
+EOF
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+  local first
+  first=$(head -n 1 "$ROOT/manuscript/chapters/ch009.md")
+  [[ "$first" == "# ch009 第九章 标题" ]] \
+    || fail "fallback title should be '# ch009 第九章 标题', got '$first'"
+  grep -Fq '正文直接开始' "$ROOT/manuscript/chapters/ch009.md" \
+    || fail "fallback case missing body"
+  pass "test_finalized_injects_fallback_title"
+}
+
 test_archive_snapshots_created() {
   local ROOT="$TMP_DIR/sa6"
   setup_novel_fixture "$ROOT"
@@ -594,12 +645,259 @@ EOF
   pass "test_sliding_T8_nonconsecutive"
 }
 
+test_rolling_convention_updates_window() {
+  local ROOT="$TMP_DIR/sa_conv"
+  setup_novel_fixture "$ROOT"
+  setup_chapter_prose "$ROOT" "ch012"
+  cat > "$ROOT/summaries/rolling-summary.md" <<'EOF'
+## 读取约定
+
+- 默认读取区：读取约定 + 前情压缩 + 近章详细
+- 非默认读取区：归档详细
+- 近章详细默认读取最近 5 章（当前默认锚点：ch007-ch011）
+- 当前章节总范围：ch001-ch011
+
+## 前情压缩（归档章节：ch001-ch006）
+
+旧的前情压缩正文。
+
+## 近章详细
+### ch007
+- 主要事件：占位 ch007
+### ch008
+- 主要事件：占位 ch008
+### ch009
+- 主要事件：占位 ch009
+### ch010
+- 主要事件：占位 ch010
+### ch011
+- 主要事件：占位 ch011
+
+## 归档详细
+### ch001
+- 主要事件：归档 ch001
+### ch002
+- 主要事件：归档 ch002
+### ch003
+- 主要事件：归档 ch003
+### ch004
+- 主要事件：归档 ch004
+### ch005
+- 主要事件：归档 ch005
+### ch006
+- 主要事件：归档 ch006
+EOF
+  cat > "$ROOT/input.json" <<'EOF'
+{
+  "chapter_id": "ch012",
+  "volume": "第一卷",
+  "finalized_at": "2026-04-18 21:00:00",
+  "rolling_summary": {
+    "near_detail_entry": "### ch012\n- 主要事件：T9 event",
+    "prior_compression_override": null
+  },
+  "continuity_dashboard": {
+    "hot_upserts": [],
+    "cold_downgrades": []
+  },
+  "stable_facts": {
+    "upserts": []
+  },
+  "chapters_info_row": "ch012\t章节标题\t100\t一句话概括\t第一卷\tv1\t88\tpass\t86\t0\t0\t0\t总册预审痕迹\t旧祭灯位入口\t2026-04-18 21:00:00"
+}
+EOF
+
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/rolling-summary.md"
+  grep -Fq '当前默认锚点：ch008-ch012' "$f" || fail "convention window not updated"
+  grep -Fq '当前章节总范围：ch001-ch012' "$f" || fail "convention total range not updated"
+  pass "test_rolling_convention_updates_window"
+}
+
+test_continuity_heading_block_upsert() {
+  local ROOT="$TMP_DIR/sa_continuity"
+  setup_novel_fixture "$ROOT"
+  setup_chapter_prose "$ROOT" "ch012"
+  cat > "$ROOT/summaries/continuity-dashboard.md" <<'EOF'
+## 热区
+
+### 四条贯穿线
+
+#### 总册预审痕迹
+- 当前揭示深度：旧层
+- 当前状态：旧状态
+- 本卷推进次数：11
+
+## 冷区
+
+### 四条贯穿线
+
+暂无。
+EOF
+  cat > "$ROOT/input.json" <<'EOF'
+{
+  "chapter_id": "ch012",
+  "volume": "第一卷",
+  "finalized_at": "2026-04-18 21:00:00",
+  "rolling_summary": {
+    "near_detail_entry": "### ch012\n- 主要事件：T10 event",
+    "prior_compression_override": null
+  },
+  "continuity_dashboard": {
+    "hot_upserts": [
+      {
+        "key": "总册预审痕迹",
+        "body": "#### 总册预审痕迹\n- 当前揭示深度：借名入口层\n- 当前状态：新状态\n- 本卷推进次数：12"
+      }
+    ],
+    "cold_downgrades": []
+  },
+  "stable_facts": {
+    "upserts": []
+  },
+  "chapters_info_row": "ch012\t章节标题\t100\t一句话概括\t第一卷\tv1\t88\tpass\t86\t0\t0\t0\t总册预审痕迹\t旧祭灯位入口\t2026-04-18 21:00:00"
+}
+EOF
+
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/continuity-dashboard.md"
+  local count
+  count=$(grep -c '^#### 总册预审痕迹' "$f" || true)
+  [[ "$count" -eq 1 ]] || fail "continuity heading duplicated: $count"
+  grep -Fq '当前揭示深度：借名入口层' "$f" || fail "continuity heading block not updated"
+  grep -Fq '当前状态：旧状态' "$f" && fail "continuity old block content still present" || true
+  pass "test_continuity_heading_block_upsert"
+}
+
+test_stable_facts_replace_existing_label() {
+  local ROOT="$TMP_DIR/sa_stable_replace"
+  setup_novel_fixture "$ROOT"
+  setup_chapter_prose "$ROOT" "ch012"
+  cat > "$ROOT/summaries/stable-facts-dashboard.md" <<'EOF'
+> 稳定事实档。
+
+### 人物 / 身份稳定事实
+暂无。
+
+### 制度 / 卷宗 / 归属
+
+#### 丙一水路线已接到旧渡口暗泊价档
+- 截至：ch011
+- 来源章节：ch011
+- 事实内容：旧内容
+- 对后续约束：旧约束
+- 当前状态：待人工接入 planning
+- 备注：旧备注
+
+### 修行 / 能力 / 代价
+暂无。
+EOF
+  cat > "$ROOT/input.json" <<'EOF'
+{
+  "chapter_id": "ch012",
+  "volume": "第一卷",
+  "finalized_at": "2026-04-18 21:00:00",
+  "rolling_summary": {
+    "near_detail_entry": "### ch012\n- 主要事件：T11 event",
+    "prior_compression_override": null
+  },
+  "continuity_dashboard": {
+    "hot_upserts": [],
+    "cold_downgrades": []
+  },
+  "stable_facts": {
+    "upserts": [
+      {
+        "section": "制度 / 卷宗 / 归属",
+        "label": "丙一水路线已接到旧渡口暗泊价档",
+        "until": "ch012",
+        "sources": "ch011, ch012",
+        "content": "新内容",
+        "constraint": "新约束",
+        "status": "待人工接入 planning",
+        "note": "新备注"
+      }
+    ]
+  },
+  "chapters_info_row": "ch012\t章节标题\t100\t一句话概括\t第一卷\tv1\t88\tpass\t86\t0\t0\t0\t总册预审痕迹\t旧祭灯位入口\t2026-04-18 21:00:00"
+}
+EOF
+
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  local f="$ROOT/summaries/stable-facts-dashboard.md"
+  local count
+  count=$(grep -c '^#### 丙一水路线已接到旧渡口暗泊价档' "$f" || true)
+  [[ "$count" -eq 1 ]] || fail "stable fact duplicated: $count"
+  grep -Fq '截至：ch012' "$f" || fail "stable fact not updated to ch012"
+  grep -Fq '事实内容：旧内容' "$f" && fail "stable fact old content still present" || true
+  pass "test_stable_facts_replace_existing_label"
+}
+
+test_stable_facts_section_alias() {
+  local ROOT="$TMP_DIR/sa_stable_alias"
+  setup_novel_fixture "$ROOT"
+  setup_chapter_prose "$ROOT" "ch012"
+  cat > "$ROOT/summaries/stable-facts-dashboard.md" <<'EOF'
+> 稳定事实档。
+
+## 人物 / 身份稳定事实
+暂无。
+
+## 制度 / 卷宗 / 归属稳定事实
+暂无。
+
+## 修行 / 能力 / 代价稳定事实
+暂无。
+EOF
+  cat > "$ROOT/input.json" <<'EOF'
+{
+  "chapter_id": "ch012",
+  "volume": "第一卷",
+  "finalized_at": "2026-04-18 21:00:00",
+  "rolling_summary": {
+    "near_detail_entry": "### ch012\n- 主要事件：T12 event",
+    "prior_compression_override": null
+  },
+  "continuity_dashboard": {
+    "hot_upserts": [],
+    "cold_downgrades": []
+  },
+  "stable_facts": {
+    "upserts": [
+      {
+        "section": "制度 / 卷宗 / 归属",
+        "label": "节标题兼容测试",
+        "until": "ch012",
+        "sources": "ch012",
+        "content": "新内容",
+        "constraint": "新约束",
+        "status": "待人工接入 planning",
+        "note": "新备注"
+      }
+    ]
+  },
+  "chapters_info_row": "ch012\t章节标题\t100\t一句话概括\t第一卷\tv1\t88\tpass\t86\t0\t0\t0\t总册预审痕迹\t旧祭灯位入口\t2026-04-18 21:00:00"
+}
+EOF
+
+  (cd "$ROOT" && bash .codex/skills/chapter-summary/summary_apply.sh input.json) >/dev/null
+
+  grep -Fq '节标题兼容测试' "$ROOT/summaries/stable-facts-dashboard.md" \
+    || fail "stable fact section alias not supported"
+  pass "test_stable_facts_section_alias"
+}
+
 echo "=== test_summary_apply.sh ==="
 test_rolling_summary_near_detail
 test_continuity_hot_upsert
 test_stable_facts_upsert
 test_chapters_info_append
 test_finalized_chapter_copy
+test_finalized_strips_frontmatter
+test_finalized_injects_fallback_title
 test_archive_snapshots_created
 test_fail_missing_input
 test_sliding_T1_empty_rolling
@@ -610,4 +908,8 @@ test_sliding_T5_idempotent
 test_sliding_T6_prior_override
 test_sliding_T7_prior_preserve
 test_sliding_T8_nonconsecutive
+test_rolling_convention_updates_window
+test_continuity_heading_block_upsert
+test_stable_facts_replace_existing_label
+test_stable_facts_section_alias
 echo "=== ALL PASS ==="

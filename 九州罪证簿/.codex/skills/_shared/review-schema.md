@@ -6,7 +6,7 @@
 
 ```json
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "skill": "chapter-review",
   "metadata": {
     "chapter_id": "ch005",
@@ -23,6 +23,7 @@
   "threshold": 86,
   "article_score": 88,
   "decision": "pass",
+  "revise_mode": null,
   "previous_review_delta": {
     "fixed": [],
     "unresolved": [],
@@ -75,6 +76,7 @@
 | `threshold` | int | 通过阈值 |
 | `article_score` | int | 总分 |
 | `decision` | string | `pass`/`revise` |
+| `revise_mode` | string / null | `"local"` / `"restructure"` / `null`；仅 `decision=revise` 时非 null。决定 draft v${next} 输入策略：`local` 以 v${prev}-anti 为基做局部修；`restructure` 依 outline + review 重写。判定规则见 `chapter-review/SKILL.md` §判 revise_mode |
 | `previous_review_delta` | object | `fixed`/`unresolved`/`new` 数组；无上一版输出空数组 |
 | `hard_blockers_total` | int | 真实总数（数组可截短，total 不可少） |
 | `major_risks_total` | int | 同上 |
@@ -89,6 +91,11 @@
 
 ## 字段口径与要求
 
+- v5 起新增 `revise_mode`，决定 draft v${next} 输入策略
+  - `decision=pass` ⇒ `revise_mode=null`；`decision=revise` ⇒ `revise_mode ∈ {"local", "restructure"}`
+  - `local`：下游 draft 以 `version${prev}-anti.md` 为基做局部修，未 flagged 段落逐字保留
+  - `restructure`：下游 draft 不读 anti，依 outline + review 重写
+  - 判定规则见 `chapter-review/SKILL.md` §判 revise_mode；**疑似情况一律判 restructure**（保守兜底）
 - v4 起 `*_total` 记录真实总数，数组允许截短；`*_total >= 数组长度`
 - `body_word_count` 口径固定；人读版同步显示；去掉所有换行后按 Unicode 字符计数；字数不参与文章分换算，但会决定是否命中 `length_out_of_range` 过稿 blocker
 - 若使用脚本统计 `body_word_count`，默认使用 `python3` 按 UTF-8 读取后计数字符；不要使用 `awk length()`、`wc -c` 或其他字节口径命令
